@@ -53,8 +53,10 @@ Invalid labels are rejected with **400** on save.
 3. the page has `{user.role}:read`, or
 4. the user is the page author.
 
-Update requires access via `page:update` / `{role}:update` / `any:update` / author **and** the type capability (`html:update`).
-Delete additionally requires the type capability (`html:delete`), and `sys:*` pages are admin-only.
+Update requires access via `page:update` / `{role}:update` / `any:update` / author **and** the type capability (`html:update`, `css:update` or `js:update`).
+Delete additionally requires the type capability (`html:delete`, `css:delete` or `js:delete`), and `sys:*` pages are admin-only.
+
+Page types are `html`, `css` and `js`. CSS/JS pages are served as assets at `/css/{slug}` and `/js/{slug}` (see `docs/code-assets.md`) and are public when labeled `any:read`.
 
 ## Worked examples
 

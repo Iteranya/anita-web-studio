@@ -9,6 +9,7 @@ from .labels import (
 from .pages import (
     get_page,
     list_pages,
+    list_pages_by_type,
     search_pages,
     get_pages_by_label,
     get_pages_by_labels,

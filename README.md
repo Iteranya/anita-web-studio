@@ -16,7 +16,7 @@ site. Everything about the editing surface is yours.
 
 | Piece | Runs on | Notes |
 |---|---|---|
-| Pages | SQLite (`anita.db`) | HTML documents served from `/{slug}` or `/{main}/{slug}` |
+| Pages | SQLite (`anita.db`) | HTML pages at `/{slug}` / `/{main}/{slug}`; CSS/JS asset pages at `/css/{slug}` / `/js/{slug}` |
 | Data & media | **PocketBase** | managed (Anita runs a local binary) or external (your own instance) |
 | Permissions | RBAC + label-based ABAC | roles → `page:*`, `html:*`, `media:*`, `pb:*` …; pages carry labels (`any:read`, `sys:head`, `main:<group>`, `<role>:<verb>`) |
 | Studio UI | Vanilla JS + Alpine + HTMX | served from `/admin`, `auth` and `/editor/raw/{slug}` |
@@ -27,6 +27,7 @@ media live in PocketBase; pages are HTML only.
 
 ## Documentation
 
+- [`docs/code-assets.md`](docs/code-assets.md) — CSS / JS asset pages, `/css/{slug}` & `/js/{slug}`
 - [`docs/permissions.md`](docs/permissions.md) — permission registry, label grammar, policy layer
 - [`docs/pocketbase.md`](docs/pocketbase.md) — managed vs external mode, data API, media, security
 - [`docs/TEMPLATE_CLEANUP.md`](docs/TEMPLATE_CLEANUP.md) — what still needs trimming from the starter template
@@ -86,7 +87,6 @@ sha256 verified, see `src/pb_manifest.py`). Anita then runs it loopback-only in
 
 ## Roadmap (high level)
 
-- Phase 3.5 — code asset pages (`css` / `js` page types served at `/css/{slug}` and `/js/{slug}`)
 - Phase 4 — Collections 2.0 + first-class Presets (schema blueprints with rules, export/import)
 - Later — SSG export, template rebuild, event bus
 

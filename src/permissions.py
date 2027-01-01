@@ -21,11 +21,23 @@ PERMISSIONS = {
     "page:update": "Update any page",
     "page:delete": "Delete any page",
 
-    # HTML page content capability (Pages are HTML-only)
+    # HTML page content capability
     "html:create": "Create HTML pages",
     "html:read": "Read HTML page content",
     "html:update": "Edit HTML page content",
     "html:delete": "Delete HTML pages",
+
+    # CSS asset pages (served at /css/{slug})
+    "css:create": "Create CSS pages",
+    "css:read": "Read CSS page content",
+    "css:update": "Edit CSS page content",
+    "css:delete": "Delete CSS pages",
+
+    # JS asset pages (served at /js/{slug})
+    "js:create": "Create JS pages",
+    "js:read": "Read JS page content",
+    "js:update": "Edit JS page content",
+    "js:delete": "Delete JS pages",
 
     # Media (PocketBase-backed)
     "media:read": "List and inspect media",

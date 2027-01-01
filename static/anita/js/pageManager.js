@@ -10,7 +10,7 @@
 
   const P = {
     pages: [],
-    filter: 'all',   // 'all' | 'html'
+    filter: 'all',   // 'all' | 'html' | 'css' | 'js'
 
     init() {
       // New page button
@@ -44,7 +44,7 @@
     async load() {
       try {
         let url = '/page/list';
-        if (P.filter === 'html') url = '/page/list/html';
+        if (P.filter && P.filter !== 'all') url = '/page/list/' + P.filter;
 
         const r = await csrfFetch(url);
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -60,13 +60,14 @@
     _openCreate() {
       Q('#pm-create-slug').value = '';
       Q('#pm-create-title').value = '';
+      if (Q('#pm-create-type')) Q('#pm-create-type').value = 'html';
       Q('#pm-create-modal')?.classList.remove('hidden');
     },
 
     async _doCreate() {
       const title = Q('#pm-create-title').value.trim();
       const slug  = Q('#pm-create-slug').value.trim() || title.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '');
-      const type  = 'html';   // pages are HTML-only
+      const type  = Q('#pm-create-type')?.value || 'html';   // html | css | js
 
       if (!title) return;
 
@@ -128,7 +129,7 @@
             <a href="/anita/page?slug=${encodeURIComponent(p.slug)}" class="text-cyan-600 hover:underline">
               ${p.title || '(tanpa judul)'}
             </a>
-            <div class="text-xs text-gray-400">/${p.slug}</div>
+            <div class="text-xs text-gray-400">${p.type === 'css' ? '/css/' + p.slug : p.type === 'js' ? '/js/' + p.slug : '/' + p.slug}</div>
           </td>
           <td class="p-3 text-xs">
             <span class="px-2 py-0.5 rounded bg-blue-100 text-blue-700">

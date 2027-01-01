@@ -102,16 +102,20 @@ def list_pages(
     return _list_visible(all_pages, user, user_service)
 
 
-@router.get("/list/html", response_model=List[schemas.PageData])
-def list_html_pages(
+@router.get("/list/{page_type}", response_model=List[schemas.PageData])
+def list_pages_by_type(
+    page_type: str,
     skip: int = 0,
     limit: int = 100,
     page_service: PageService = Depends(get_page_service),
     user_service: UserService = Depends(get_user_service),
     user: Optional[CurrentUser] = Depends(dep.optional_user),
 ):
-    html_pages = page_service.list_page_by_type("html", skip=skip, limit=limit)
-    return _list_visible(html_pages, user, user_service)
+    """List pages of one authored type: html, css or js."""
+    if page_type not in schemas.ALLOWED_PAGE_TYPES:
+        raise HTTPException(status_code=404, detail="Unknown page type.")
+    typed_pages = page_service.list_page_by_type(page_type, skip=skip, limit=limit)
+    return _list_visible(typed_pages, user, user_service)
 
 
 @router.get("/{slug}", response_model=schemas.Page)
@@ -217,31 +221,30 @@ def delete_page(
 # ✏️ SPECIALIZED UPDATES
 # ----------------------------------------------------
 
-@router.put("/{slug}/html", response_model=schemas.Page)
-def update_page_html(
+@router.put("/{slug}/source", response_model=schemas.Page)
+@router.put("/{slug}/html", response_model=schemas.Page, include_in_schema=False)
+def update_page_source(
     slug: str,
     page_update: schemas.PageUpdateHTML,
     page_service: PageService = Depends(get_page_service),
     user_service: UserService = Depends(get_user_service),
     user: CurrentUser = Depends(dep.get_current_user),
 ):
+    """Update a page's authored source (html/css/js). `/html` is a legacy alias."""
     db_page = page_service.get_page_by_slug(slug)
-
-    # 1. Check if page is actually html
-    if db_page.type != "html":
-        raise HTTPException(status_code=400, detail="Endpoint only for html pages.")
+    page_type = db_page.type
 
     user_permissions = user_service.get_user_permissions(user.username)
 
-    # 2. Access Rights
+    # 1. Access Rights
     if not policy.can_access_page(user, user_permissions, "update", db_page):
         raise HTTPException(status_code=403, detail="Permission denied")
 
-    # 3. Capability Rights
-    if not policy.has_page_type_permission(user_permissions, "html", "update"):
-        raise HTTPException(status_code=403, detail="Missing 'html:update' permission.")
+    # 2. Capability Rights (per page type: html:update / css:update / js:update)
+    if not policy.has_page_type_permission(user_permissions, page_type, "update"):
+        raise HTTPException(status_code=403, detail=f"Missing '{page_type}:update' permission.")
 
-    # 4. Label rules
+    # 3. Label rules
     if page_update.labels is not None and "labels" in page_update.model_fields_set:
         page_update.labels = _prepare_labels(
             page_update.labels, user_service, user_permissions,

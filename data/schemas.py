@@ -76,6 +76,9 @@ def flatten_labels_to_strings(v: Any) -> List[str]:
 
 # --- Page Schemas ---
 
+# Authored page types: full HTML documents, plus CSS/JS code assets.
+ALLOWED_PAGE_TYPES = ("html", "css", "js")
+
 class PageBase(BaseModel):
     title: str
     content: Optional[str] = None # Short description only, not actual page content
@@ -103,11 +106,12 @@ class PageCreate(PageBase):
 
     @field_validator('type', mode='before')
     @classmethod
-    def only_html_type(cls, v):
+    def allowed_page_type(cls, v):
         if v in (None, ""):
             return "html"
-        if v != "html":
-            raise ValueError("Only 'html' pages are supported (Markdown/blog was detached)")
+        v = str(v).strip().lower()
+        if v not in ALLOWED_PAGE_TYPES:
+            raise ValueError(f"Unsupported page type '{v}' (allowed: {', '.join(ALLOWED_PAGE_TYPES)})")
         return v
 
 class PageUpdate(PageBase):
@@ -117,11 +121,12 @@ class PageUpdate(PageBase):
 
     @field_validator('type', mode='before')
     @classmethod
-    def only_html_type(cls, v):
+    def allowed_page_type(cls, v):
         if v in (None, ""):
             return "html"
-        if v != "html":
-            raise ValueError("Only 'html' pages are supported (Markdown/blog was detached)")
+        v = str(v).strip().lower()
+        if v not in ALLOWED_PAGE_TYPES:
+            raise ValueError(f"Unsupported page type '{v}' (allowed: {', '.join(ALLOWED_PAGE_TYPES)})")
         return v
 
 class Page(PageBase):

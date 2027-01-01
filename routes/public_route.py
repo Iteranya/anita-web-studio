@@ -1,5 +1,6 @@
+import hashlib
 from typing import Any
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
@@ -83,6 +84,51 @@ def _serve_html_page(page) -> HTMLResponse:
     if page.type != "html":
         raise HTTPException(status_code=404, detail="Page not found")
     return HTMLResponse(content=page.html, status_code=200)
+
+
+_ASSET_CONTENT_TYPES = {
+    "css": "text/css; charset=utf-8",
+    "js": "text/javascript; charset=utf-8",
+}
+
+
+def _serve_asset_page(page, kind: str, request: Request) -> Response:
+    """Serve a css/js page body: public iff labeled any:read, cached via ETag."""
+    if page.type != kind:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Page not found")
+    if "any:read" not in {label.name for label in page.labels}:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Page not found")
+
+    body = page.html or ""
+    etag = '"' + hashlib.sha256(f"{page.updated}|{body}".encode("utf-8")).hexdigest()[:16] + '"'
+    headers = {
+        "ETag": etag,
+        "Cache-Control": "public, max-age=60, must-revalidate",
+        "X-Content-Type-Options": "nosniff",
+    }
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
+    return Response(content=body, media_type=_ASSET_CONTENT_TYPES[kind], headers=headers)
+
+
+@router.get("/css/{slug}")
+def serve_css_asset(
+    slug: str,
+    request: Request,
+    page_service: PageService = Depends(get_page_service),
+):
+    """Serve a CSS asset page at /css/{slug} (public when labeled any:read)."""
+    return _serve_asset_page(page_service.get_page_by_slug(slug), "css", request)
+
+
+@router.get("/js/{slug}")
+def serve_js_asset(
+    slug: str,
+    request: Request,
+    page_service: PageService = Depends(get_page_service),
+):
+    """Serve a JS asset page at /js/{slug} (public when labeled any:read)."""
+    return _serve_asset_page(page_service.get_page_by_slug(slug), "js", request)
 
 
 @router.get("/{slug}", response_class=HTMLResponse)

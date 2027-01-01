@@ -27,6 +27,7 @@ export default (slug, initialData = {}) => ({
     isProcessing: false,
     statusText: 'Ready',
     editor: null,
+    pageType: 'html',   // 'html' | 'css' | 'js' (set from GET /page/{slug})
     
     // Layout State
     leftWidth: 50, // 50/50 split by default
@@ -108,12 +109,26 @@ export default (slug, initialData = {}) => ({
     // ==========================================
 
     async init() {
-        // Initialize single ACE editor (HTML Mode)
-        // Make sure your HTML has x-ref="mainEditor"
+        // Fetch the page first so Ace mode + initial content match the page type (html/css/js)
+        let aceMode = 'html';
+        let initialValue = this.defaults.content;
+        try {
+            const page = await editorFetch('GET', '/page/' + encodeURIComponent(this.slug));
+            this.pageType = page.type || 'html';
+            aceMode = { html: 'html', css: 'css', js: 'javascript' }[this.pageType] || 'html';
+            if (this.pageType !== 'html') {
+                this.showPreview = false;
+                initialValue = this.pageType === 'css' ? '/* CSS */' : '// JavaScript';
+            }
+        } catch (error) {
+            console.error("Page type lookup failed:", error);
+        }
+
+        // Initialize single ACE editor (make sure your HTML has x-ref="mainEditor")
         this.editor = window.AceService.init(
             this.$refs.mainEditor, 
-            'html', 
-            this.defaults.content
+            aceMode, 
+            initialValue
         );
 
         // Bind resize observer to container to fix Ace layout issues
@@ -128,8 +143,9 @@ export default (slug, initialData = {}) => ({
         try {
             const response = await editorFetch('GET', '/page/' + encodeURIComponent(this.slug));
             
-            // Retrieve from custom.raw_builder.html
-            const savedContent = response.custom?.raw_builder?.html;
+            // Retrieve from custom.raw_builder.html (draft); for css/js also fall back to the deployed body
+            let savedContent = response.custom?.raw_builder?.html;
+            if (!savedContent && this.pageType !== 'html') savedContent = response.html;
             
             if (savedContent) {
                 this.editor.setValue(savedContent, -1);
@@ -167,7 +183,7 @@ export default (slug, initialData = {}) => ({
             };
             
             // Use the API to update the 'custom' metadata field
-            await editorFetch('PUT', '/page/' + encodeURIComponent(this.slug) + '/html', payload);
+            await editorFetch('PUT', '/page/' + encodeURIComponent(this.slug) + '/source', payload);
             
             this.updatePreview();
             this.statusText = 'Saved';
@@ -182,6 +198,7 @@ export default (slug, initialData = {}) => ({
     },
 
     updatePreview() {
+        if (this.pageType !== 'html') return;
         const content = this.editor.getValue();
         if (this.$refs.previewFrame) {
             // Direct injection since it is a raw editor
@@ -203,8 +220,8 @@ export default (slug, initialData = {}) => ({
         try {
             const productionHtml = this.editor.getValue();
 
-            // Direct update of the main HTML body
-            await editorFetch('PUT', '/page/' + encodeURIComponent(this.slug) + '/html', {
+            // Direct update of the main page body (html/css/js)
+            await editorFetch('PUT', '/page/' + encodeURIComponent(this.slug) + '/source', {
                 html: productionHtml,
             });
             

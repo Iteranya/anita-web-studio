@@ -104,7 +104,6 @@ uv run pytest -q        # 400 tests, zero JavaScript framework required
 | Fonts | `static/vendor/fonts.css` + `fonts/nunito/*.woff2` | self-hosted Nunito (variable), `font-display: swap` |
 | Icons | `static/vendor/fontawesome/` | self-hosted Font Awesome 6.4.0 |
 | Ace · Alpine | `static/vendor/` | pinned versions for the raw editor (`/anita/editor/{slug}`) |
-| HTMX | `static/vendor/htmx.min.js` | vendored for *your* pages; Anita's own Studio/auth shells don't touch it |
 | Opt-in Tailwind for *your* pages | `static/vendor/tailwind/tailwind.js` | local Play script — link it and use utility classes with zero external requests (dev-grade, compiles in-browser) |
 
 `tools/` holds dev-only helpers (`build_studio_css.sh`, `tailwind.config.js`,

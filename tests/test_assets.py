@@ -68,7 +68,6 @@ def test_vendored_libraries_present():
         "vendor/tailwind/tailwind.js",
         "vendor/alpine.esm.js",
         "vendor/alpine-sort.esm.js",
-        "vendor/htmx.min.js",
         "vendor/ace/ace.js",
         "vendor/fontawesome/css/all.min.css",
         "vendor/fontawesome/webfonts/fa-solid-900.woff2",

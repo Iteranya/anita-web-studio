@@ -16,9 +16,11 @@ There are two modes, chosen in **Settings → PocketBase**:
 ## Managed mode
 
 1. Fresh installs default to `pb_mode=managed` but **no binary is bundled**.
-   Open **Settings → PocketBase** and press **Download PocketBase**.
-   The download is pinned to one version (`src/pb_manifest.py`) and its sha256
-   is verified before the binary is installed — a mismatch aborts the install.
+   On first CLI startup (`uv run main.py …`) Anita automatically downloads the
+   pinned PocketBase build (`src/pb_manifest.py`), verifies its sha256 before
+   installing it, and starts it — a mismatch or download failure aborts the
+   install / prints a clear error. **Settings → PocketBase → Download PocketBase**
+   remains as the retry button when offline.
 2. On startup Anita generates a service superuser
    (`anita@anita.local` + random password), stores it in settings and runs
    `pocketbase superuser upsert … --dir pb_data` before serving.

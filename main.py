@@ -1,3 +1,4 @@
+import asyncio
 import os
 import socket
 import sys
@@ -175,6 +176,33 @@ def check_ports_available(cms_port: int, pb_port: int, managed: bool, out=None) 
         out(f"❌ PocketBase port {pb_port} is already in use. Stop the conflicting process or pick another port.")
         ok = False
     return ok
+
+
+def ensure_pocketbase_binary(managed: bool = True, out=None) -> bool:
+    """Download the pinned PocketBase binary during CLI setup when managed mode has none.
+
+    Keeps first-run installs self-contained: PocketBase is up before the app serves
+    a page, so the template's media + posts get seeded immediately.
+    """
+    out = out or print
+    if not managed:
+        return True
+    from services import pb_runtime
+    if pb_runtime.is_binary_present():
+        return True
+    key = pb_runtime.pb_manifest.platform_key()
+    if not key:
+        out("❌ No pinned PocketBase build exists for this platform — download it manually into ./pocketbase/.")
+        return False
+    out(f"📦 PocketBase binary missing — downloading PocketBase {pb_runtime.pb_manifest.PB_VERSION} ({key})...")
+    try:
+        result = asyncio.run(pb_runtime.download_binary())
+    except Exception as exc:
+        out(f"❌ PocketBase download failed: {exc}")
+        out("   Retry later from Settings → PocketBase → Download PocketBase.")
+        return False
+    out(f"✅ PocketBase {result.get('version') or pb_runtime.pb_manifest.PB_VERSION} installed ({result.get('path')}).")
+    return True
 
 
 # --- Interactive Setup Helper ---
@@ -387,6 +415,9 @@ if __name__ == "__main__":
 
     if not check_ports_available(cms_port, pb_port, managed):
         sys.exit(1)
+
+    # Fresh install: fetch PocketBase during CLI setup so the first page load already has working media.
+    ensure_pocketbase_binary(managed)
 
     if managed:
         print(f"Starting server on http://127.0.0.1:{cms_port} (managed PocketBase: 127.0.0.1:{pb_port})")

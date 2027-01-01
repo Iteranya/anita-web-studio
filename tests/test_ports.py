@@ -139,3 +139,46 @@ def test_start_managed_rejects_invalid_pb_port(db_session, tmp_path, monkeypatch
 
     with pytest.raises(pb_runtime.PocketBaseRuntimeError):
         asyncio.run(pb_runtime.start_managed(db_session))
+
+
+# ── CLI auto-download of PocketBase ───────────────────────────────────
+
+def test_ensure_pocketbase_binary_skips_when_present(monkeypatch):
+    monkeypatch.setattr(pb_runtime, "is_binary_present", lambda: True)
+    monkeypatch.setattr(pb_runtime, "download_binary", lambda: (_ for _ in ()).throw(AssertionError("downloaded")))
+    out = []
+    assert main_module.ensure_pocketbase_binary(True, out=out.append) is True
+    assert out == []
+
+
+def test_ensure_pocketbase_binary_downloads_when_missing(monkeypatch):
+    monkeypatch.setattr(pb_runtime, "is_binary_present", lambda: False)
+    called = []
+
+    async def fake_download():
+        called.append(True)
+        return {"version": "0.40.6", "path": "/tmp/pocketbase"}
+
+    monkeypatch.setattr(pb_runtime, "download_binary", fake_download)
+    out = []
+    assert main_module.ensure_pocketbase_binary(True, out=out.append) is True
+    assert called == [True]
+    assert any("downloading PocketBase" in m for m in out)
+    assert any("installed" in m for m in out)
+
+
+def test_ensure_pocketbase_binary_skips_external_mode(monkeypatch):
+    monkeypatch.setattr(pb_runtime, "is_binary_present", lambda: (_ for _ in ()).throw(AssertionError("checked binary")))
+    assert main_module.ensure_pocketbase_binary(False, out=[].append) is True
+
+
+def test_ensure_pocketbase_binary_reports_download_failure(monkeypatch):
+    monkeypatch.setattr(pb_runtime, "is_binary_present", lambda: False)
+
+    async def boom():
+        raise pb_runtime.PocketBaseRuntimeError("offline")
+
+    monkeypatch.setattr(pb_runtime, "download_binary", boom)
+    out = []
+    assert main_module.ensure_pocketbase_binary(True, out=out.append) is False
+    assert any("download failed" in m for m in out)

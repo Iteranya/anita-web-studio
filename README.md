@@ -86,7 +86,7 @@ First run, in order:
 
 1. **Missing `anita.db`?** Anita copies `anita-template/anita-default.db` automatically — the **Anita showcase site** (home, headless blog index + article page, about, theme CSS). On first PocketBase boot its media + the four markdown posts are seeded from `anita-template/anita-default/`. Rename/delete `anita-default.db` if you'd rather pick another template from the menu.
 2. **Open `/anita`.** You get redirected through `/anita/auth/setup` and asked for an admin account. Plain form. No loading spinner that never ends.
-3. **PocketBase.** Managed mode is the default: go to **Settings → PocketBase** and press **Download PocketBase** (pinned 0.40.6, sha256 verified — see `src/pb_manifest.py`). Anita runs it loopback-only from `./pocketbase/`, stores data in `./pb_data/`, and auto-creates/repairs the `media` and `posts` collections on boot. Prefer your own PocketBase? Flip to external mode and point it at a URL.
+3. **PocketBase.** Managed mode is the default: on first CLI start Anita **downloads PocketBase 0.40.6 automatically** (sha256 verified — see `src/pb_manifest.py`) into `./pocketbase/`, launches it loopback-only on the paired port, stores data in `./pb_data/`, auto-creates/repairs the `media` and `posts` collections, and seeds the template's media + posts — so the first page load already has working images. If the download fails (offline/blocked), retry from **Settings → PocketBase → Download PocketBase**. Prefer your own PocketBase? Flip to external mode and point it at a URL.
 
 Environment variables (see `example.env`):
 
@@ -100,7 +100,7 @@ Environment variables (see `example.env`):
 ### Tests
 
 ```bash
-uv run pytest -q        # 433 tests, zero JavaScript framework required
+uv run pytest -q        # 437 tests, zero JavaScript framework required
 ```
 
 ## Frontend assets (offline-capable, like it's 1999)
@@ -131,7 +131,7 @@ one uvicorn worker, loopback HTTP; median of 100 requests, 50 for API routes):
 | Cold app import | 0.88 s |
 | Server RSS | 88 MB Anita + ~35 MB PocketBase; site DB ~1.3 MB |
 | Home page weight | 12.6 KB HTML · 14.5 KB theme CSS · 7 requests · 0 framework JS |
-| Dependencies | 13 direct runtime Python deps · 34 packages in `uv.lock` · 0 npm · 433 tests pass |
+| Dependencies | 13 direct runtime Python deps · 34 packages in `uv.lock` · 0 npm · 437 tests pass |
 
 ## Roadmap (deliberately short)
 

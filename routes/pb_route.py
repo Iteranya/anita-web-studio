@@ -312,6 +312,7 @@ async def _forward_public(request: Request, target_url: str) -> Response:
 @public_router.api_route(
     "/pb-public/{path:path}",
     methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"],
+    include_in_schema=False,
 )
 async def pb_public_proxy(
     path: str,

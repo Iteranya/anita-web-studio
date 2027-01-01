@@ -8,6 +8,9 @@ venv
 *.json
 *.exe
 *.log
+# build artifacts
+/dist/
+
 # managed PocketBase runtime (binary + data)
 /pocketbase/
 /pb_data/

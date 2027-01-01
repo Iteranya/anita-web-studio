@@ -1,5 +1,5 @@
 // static/auth/api.js
-// Minimal auth API client — no Hikarin dependency.
+// Minimal auth API client — self-contained.
 // Uses window.csrfFetch (from /static/js/csrf.js) so mutating calls carry X-CSRFToken.
 
 function form(fields) {

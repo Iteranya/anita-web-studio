@@ -1,3 +1,5 @@
+> **Legacy note (v2):** This is the original design writing from the 0.38 era, kept for posterity. Aina, Asta and Hikarin were removed in v2; pages are HTML-only and data/media live in PocketBase. See `README.md` and `docs/` for the current state.
+
 
 <details>
 <summary><strong>Prologue: Are we live?</strong></summary>

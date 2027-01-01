@@ -42,7 +42,7 @@ def public_config(db: Session = Depends(get_db)):
         "pb_public_proxy": bool(settings.get("pb_public_proxy", False)),
     }
 
-@router.get("/api/{slug}", response_class=schemas.Page)
+@router.get("/api/{slug}", response_model=schemas.Page)
 def serve_generic_page(slug: str, page_service: PageService = Depends(get_page_service)):
     page = page_service.get_page_by_slug(slug)
     if not page.labels or not {'sys:head', 'any:read'}.issubset(label.name for label in page.labels):

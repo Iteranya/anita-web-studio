@@ -1,21 +1,22 @@
-// 1. Import Alpine and Plugins
-import Alpine from 'https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/module.esm.js';
-import sort from 'https://cdn.jsdelivr.net/npm/@alpinejs/sort@latest/dist/module.esm.js'; 
-import ace from 'https://esm.sh/ace-builds@1.32.7/src-min-noconflict/ace';
+// 1. Import Alpine and Plugins (all vendored locally — no CDN)
+import Alpine from '/static/vendor/alpine.esm.js';
+import sort from '/static/vendor/alpine-sort.esm.js';
 
 // 3. Import Your Logic
-import notificationsStore from '../hikarin/alpine/notifications.js';
+import notificationsStore from '/static/js/notifications.js';
 import editorManager from './editorManager.js';
 // ==========================================
 // ACE CONFIGURATION & SERVICE
 // ==========================================
 
-// Critical: Tell Ace where to fetch workers/themes/modes dynamically
-const ACE_CDN = "https://cdn.jsdelivr.net/npm/ace-builds@1.32.7/src-min-noconflict/";
-ace.config.set('basePath', ACE_CDN);
-ace.config.set('modePath', ACE_CDN);
-ace.config.set('themePath', ACE_CDN);
-ace.config.set('workerPath', ACE_CDN); // Add this too for syntax checking
+// Ace is loaded as a classic script (/static/vendor/ace/ace.js) before this module.
+const ACE_BASE = "/static/vendor/ace/";
+if (window.ace) {
+    ace.config.set('basePath', ACE_BASE);
+    ace.config.set('modePath', ACE_BASE);
+    ace.config.set('themePath', ACE_BASE);
+    ace.config.set('workerPath', ACE_BASE);
+}
 
 // Global Helper to init editors cleanly in Alpine components
 window.AceService = {
@@ -52,4 +53,4 @@ window.Alpine = Alpine;
 
 Alpine.start();
 
-console.log("Hikarin JS: Started");
+console.log("Anita JS: Started");

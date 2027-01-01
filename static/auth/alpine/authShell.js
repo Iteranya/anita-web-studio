@@ -1,6 +1,6 @@
 export default () => ({
     init() {
-        console.log("Hikarin Shell: Initialized");
+        console.log("Anita Shell: Initialized");
 
         // Delay slightly to ensure Alpine magic ($api) is fully bound 
         // before we fetch content that might rely on x-init="$api..."
@@ -15,7 +15,7 @@ export default () => ({
 
         // 2. Ensure we are actually in the auth flow
         if (path.includes('/auth/')) {
-            console.log("Hikarin Shell: Loading view for", path);
+            console.log("Anita Shell: Loading view for", path);
             
             // 3. Add timestamp to bust cache for the HTML partial
             const antiCacheUrl = path + "?t=" + Date.now();

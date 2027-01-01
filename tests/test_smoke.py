@@ -31,10 +31,6 @@ def test_public_home_without_home_page_is_404_not_500(client):
     assert r.status_code == 404
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Phase 3.4: /api/{slug} declares response_class=schemas.Page, which breaks OpenAPI generation",
-)
 def test_openapi_schema_is_valid(client):
     r = client.get("/openapi.json")
     assert r.status_code == 200

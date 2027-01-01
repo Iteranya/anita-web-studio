@@ -41,8 +41,8 @@ export default (slug, initialData = {}) => ({
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Page Title</title>
-    <!-- Example: CDN Tailwind -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Example: self-hosted Tailwind (zero network) -->
+    <script src="/static/vendor/tailwind/tailwind.js"></script>
     <style>
         body { background-color: #f3f4f6; }
     </style>

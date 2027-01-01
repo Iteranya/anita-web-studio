@@ -1,6 +1,6 @@
 # file: api/admin.py (or wherever this lives in your routes)
 
-from typing import Optional, List, Dict, Any
+from typing import Optional, List
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -12,26 +12,20 @@ from src.dependencies import config_read, config_update
 router = APIRouter(prefix="/api/config", tags=["Config"])
 
 # Write-only fields: never returned to the browser, never overwritten by mask/empty
-SECRET_FIELDS = ("pb_admin_password", "midtrans_server_key", "ai_key")
+SECRET_FIELDS = ("pb_admin_password",)
 SECRET_MASK = "********"
 
 # ──────────────────────────────────────────────────
-# SystemConfiguration — Extended with PB + Midtrans
+# SystemConfiguration — Site, Auth & PocketBase
 # ──────────────────────────────────────────────────
 
 class SystemConfiguration(BaseModel):
-    # ── AI / General ──
-    system_note: str = "You are a friendly AI Assistant."
-    ai_endpoint: str = ""
-    base_llm: str = ""
-    temperature: float = 0.7
-    ai_key: Optional[str] = ""
+    # ── General ──
     theme: Optional[str] = "default"
     favicon: str = Field(
         default="",
         description="Site favicon URL or root-relative path (e.g. /media/<file>). Empty = built-in default."
     )
-    routes: Optional[List[Dict[str, Any]]] = []
 
     # ── Auth ──
     allow_registration: bool = False
@@ -68,41 +62,6 @@ class SystemConfiguration(BaseModel):
     pb_admin_password: str = Field(
         default="",
         description="PocketBase superuser password (stored as-is; use HTTPS)"
-    )
-
-    # ── Midtrans ──
-    midtrans_server_key: str = Field(
-        default="",
-        description="Midtrans server key (starts with 'SB-Mid-server-' for sandbox)"
-    )
-    midtrans_merchant_id: str = Field(
-        default="",
-        description="Midtrans merchant ID"
-    )
-    midtrans_is_production: bool = Field(
-        default=False,
-        description="False = Sandbox, True = Production"
-    )
-    midtrans_notification_url: str = Field(
-        default="",
-        description="Override URL for Midtrans payment notifications."
-    )
-    # ── NEW: Configurable payment pipeline fields ──
-    midtrans_order_prefix: str = Field(
-        default="ORD-",
-        description="Prefix for order IDs (e.g. 'ORD-', 'ACCA-', 'WDY-')"
-    )
-    midtrans_user_collection: str = Field(
-        default="users",
-        description="PocketBase collection name for end-users"
-    )
-    midtrans_transaction_collection: str = Field(
-        default="transactions",
-        description="PocketBase collection name for transaction ledger"
-    )
-    midtrans_registration_collection: str = Field(
-        default="registrations",
-        description="PocketBase collection name for registration links"
     )
 
     class Config:

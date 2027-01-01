@@ -135,10 +135,6 @@ async function load() {
   try {
     const data = await api.get('/api/config/');
 
-    $('#cfg-ai-endpoint').value = data.ai_endpoint || '';
-    $('#cfg-base-llm').value = data.base_llm || '';
-    $('#cfg-temperature').value = data.temperature !== undefined ? data.temperature : 0.7;
-    $('#cfg-system-note').value = data.system_note || '';
     $('#cfg-theme').value = data.theme || 'default';
     $('#cfg-favicon').value = data.favicon || '';
     syncFaviconPreview();
@@ -151,16 +147,8 @@ async function load() {
     $('#cfg-pb-public-url').value = data.pb_public_url || '';
     $('#cfg-pb-public-proxy').checked = !!data.pb_public_proxy;
 
-    $('#cfg-midtrans-merchant').value = data.midtrans_merchant_id || '';
-    $('#cfg-midtrans-production').checked = !!data.midtrans_is_production;
-    $('#cfg-midtrans-notify').value = data.midtrans_notification_url || '';
-    $('#cfg-midtrans-order-prefix').value = data.midtrans_order_prefix || 'ORD-';
-    $('#cfg-midtrans-user-collection').value = data.midtrans_user_collection || 'users';
-    $('#cfg-midtrans-txn-collection').value = data.midtrans_transaction_collection || 'transactions';
-    $('#cfg-midtrans-reg-collection').value = data.midtrans_registration_collection || 'registrations';
-
     // Secrets are write-only — never populate.
-    ['#cfg-pb-password', '#cfg-midtrans-key', '#cfg-ai-key'].forEach(s => { $(s).value = ''; });
+    $('#cfg-pb-password').value = '';
 
     applyPbMode();
   } catch (e) {
@@ -170,13 +158,8 @@ async function load() {
 
 function buildPayload() {
   const payload = {
-    ai_endpoint: $('#cfg-ai-endpoint').value.trim(),
-    base_llm: $('#cfg-base-llm').value.trim(),
-    temperature: parseFloat($('#cfg-temperature').value) || 0.7,
-    system_note: $('#cfg-system-note').value.trim(),
     theme: $('#cfg-theme').value.trim(),
     favicon: $('#cfg-favicon').value.trim(),
-    routes: [],
     allow_registration: $('#cfg-allow-registration').checked,
 
     pb_mode: $('#cfg-pb-mode').value,
@@ -185,23 +168,11 @@ function buildPayload() {
     pb_public_proxy: $('#cfg-pb-public-proxy').checked,
     pb_url: $('#cfg-pb-url').value.trim(),
     pb_admin_email: $('#cfg-pb-email').value.trim(),
-
-    midtrans_merchant_id: $('#cfg-midtrans-merchant').value.trim(),
-    midtrans_is_production: $('#cfg-midtrans-production').checked,
-    midtrans_notification_url: $('#cfg-midtrans-notify').value.trim(),
-    midtrans_order_prefix: $('#cfg-midtrans-order-prefix').value.trim() || 'ORD-',
-    midtrans_user_collection: $('#cfg-midtrans-user-collection').value.trim() || 'users',
-    midtrans_transaction_collection: $('#cfg-midtrans-txn-collection').value.trim() || 'transactions',
-    midtrans_registration_collection: $('#cfg-midtrans-reg-collection').value.trim() || 'registrations',
   };
 
-  // Write-only secrets: include only when a new value was typed.
+  // Write-only secret: include only when a new value was typed.
   const pbPassword = $('#cfg-pb-password').value;
   if (pbPassword.trim()) payload.pb_admin_password = pbPassword;
-  const aiKey = $('#cfg-ai-key').value.trim();
-  if (aiKey) payload.ai_key = aiKey;
-  const midtransKey = $('#cfg-midtrans-key').value.trim();
-  if (midtransKey) payload.midtrans_server_key = midtransKey;
 
   return payload;
 }
@@ -222,7 +193,7 @@ async function save() {
       saved.classList.remove('hidden');
       setTimeout(() => saved.classList.add('hidden'), 2000);
     }
-    ['#cfg-pb-password', '#cfg-midtrans-key', '#cfg-ai-key'].forEach(s => { $(s).value = ''; });
+    $('#cfg-pb-password').value = '';
     refreshPbStatus();
   } catch (e) {
     toast.error('Could not save settings', e.message);

@@ -2,7 +2,7 @@
 
 import src.ratelimit as ratelimit
 from data import models
-from tests.helpers import add_admin, add_page, add_role, add_setting, add_template, add_user, login
+from tests.helpers import add_admin, add_page, add_role, add_setting, add_user, login
 
 
 def test_register_disabled_by_default(client, db_session):
@@ -34,7 +34,6 @@ def test_viewer_cannot_see_unlabeled_pages(client, db_session):
     add_user(db_session, "viewer1", role="viewer")
     add_page(db_session, "secret-draft")                     # no labels -> private
     add_page(db_session, "public-page", labels=["any:read"])
-    add_template(db_session)
     login(client, "viewer1")
 
     r = client.get("/page/list")
@@ -63,7 +62,6 @@ def test_author_can_read_own_unlabeled_page(client, db_session):
     add_role(db_session, "viewer", [])
     add_user(db_session, "writer1", role="viewer")
     add_page(db_session, "my-draft", author="writer1")
-    add_template(db_session)
     login(client, "writer1")
     assert client.get("/page/my-draft").status_code == 200
     assert client.get("/anita/preview/my-draft").status_code == 200
@@ -72,7 +70,6 @@ def test_author_can_read_own_unlabeled_page(client, db_session):
 def test_admin_can_preview_any_page(client, db_session):
     add_admin(db_session, "admin1")
     add_page(db_session, "secret-draft")
-    add_template(db_session)
     login(client, "admin1")
     assert client.get("/anita/preview/secret-draft").status_code == 200
 

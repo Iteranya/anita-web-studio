@@ -1,7 +1,6 @@
 import { HikarinApiError } from './core.js';
 import { AuthAPI } from './services/auth.js';
 import { ConfigAPI } from './services/config.js';
-import { CollectionsAPI } from './services/collections.js';
 import { MediaAPI } from './services/media.js';
 import { PagesAPI } from './services/pages.js';
 import { UsersAPI } from './services/users.js';
@@ -16,7 +15,6 @@ export class HikarinApi {
         this.baseUrl = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
         this.auth = new AuthAPI(this);
         this.config = new ConfigAPI(this);
-        this.collections = new CollectionsAPI(this);
         this.media = new MediaAPI(this);
         this.pages = new PagesAPI(this);
         this.users = new UsersAPI(this);

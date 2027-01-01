@@ -6,6 +6,7 @@ import os
 # Assigned (not setdefault) so a developer's exported DATABASE_URL never leaks into tests.
 os.environ["JWT_SECRET"] = "test-secret-not-for-production"
 os.environ["DATABASE_URL"] = "sqlite://"  # in-memory; lifespan create_all never touches disk
+os.environ["ANITA_DISABLE_PB_RUNTIME"] = "1"  # never spawn a real PocketBase from tests
 
 import pytest
 from fastapi.testclient import TestClient

@@ -1,313 +1,234 @@
-import io
-import time
-import logging
-from typing import List, Optional
-from PIL import Image
-import httpx
-from sqlalchemy.orm import Session
+"""
+Media storage on PocketBase (single shared client, no local duplicates).
 
-# ── Custom exceptions ──
-class MediaServiceError(Exception): pass
-class InvalidFileNameError(MediaServiceError): pass
-class FileNotFoundError(MediaServiceError): pass
-class ImageProcessingError(MediaServiceError): pass
-class PocketBaseUnreachableError(MediaServiceError): pass
+Images are processed in RAM and pushed to the reserved ``media`` collection.
+Filenames on disk are opaque (uuid hex); the original name is kept as metadata.
+"""
+
+import io
+import logging
+import os
+import uuid
+from typing import Any, Dict, List, Optional
+
+from PIL import Image
+
+from services.pocketbase import (
+    PocketBaseClient,
+    PocketBaseNotConfigured,
+)
 
 logger = logging.getLogger("MediaService")
 
-# ═══════════════════════════════════════════════════════
-#  PocketBase File Client
-# ═══════════════════════════════════════════════════════
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MEDIA_DIR = os.path.join(BASE_DIR, "uploads", "media")
 
-class PocketBaseFileClient:
+MEDIA_COLLECTION_NAME = "media"
+MAX_MEDIA_BYTES = 10 * 1024 * 1024  # 10 MB upload cap (pre-processing)
+MAX_IMAGE_PIXELS = 50_000_000
+Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
+
+# PocketBase v0.40 field schema is flat (no nested "options" wrapper).
+MEDIA_COLLECTION_FIELDS: List[Dict[str, Any]] = [
+    {"name": "filename", "type": "text", "required": True},
+    {"name": "original_name", "type": "text"},
+    {"name": "friendly_name", "type": "text"},
+    {"name": "description", "type": "text"},
+    {"name": "size", "type": "number"},
+    {"name": "format", "type": "text"},
+    {"name": "file", "type": "file", "maxSelect": 1, "maxSize": 20 * 1024 * 1024},
+    {"name": "created", "type": "autodate", "onCreate": True, "onUpdate": False},
+    {"name": "updated", "type": "autodate", "onCreate": True, "onUpdate": True},
+]
+
+
+class MediaServiceError(Exception):
+    pass
+
+
+class ImageProcessingError(MediaServiceError):
+    pass
+
+
+async def ensure_media_collection(client: PocketBaseClient) -> Dict[str, Any]:
+    """Create the reserved ``media`` collection, or additively repair missing fields.
+
+    Never removes or rewrites fields that already exist (they may have been
+    changed in the PocketBase dashboard on purpose).
     """
-    Talks to PocketBase for file storage.
-    Strictly in-memory, no local file saving.
-    """
+    collections = await client.list_collections()
+    existing = next((c for c in collections if c.get("name") == MEDIA_COLLECTION_NAME), None)
 
-    def __init__(self, pb_url: str, admin_email: str, admin_password: str):
-        self.pb_url = pb_url.rstrip('/')
-        self.admin_email = admin_email
-        self.admin_password = admin_password
-        self._token: Optional[str] = None
-        self._token_expires: float = 0
-        self._collection_ensured: bool = False
-
-    async def _get_token(self) -> str:
-        now = time.time()
-        if self._token and self._token_expires > now + 300:
-            return self._token
-
-        if not self.admin_email or not self.admin_password:
-            raise PocketBaseUnreachableError("PocketBase admin credentials not configured.")
-
-        try:
-            async with httpx.AsyncClient(timeout=10.0) as c:
-                payload = {"identity": self.admin_email, "password": self.admin_password}
-                
-                # 1. Try PB v0.23+ (_superusers collection)
-                r = await c.post(f"{self.pb_url}/api/collections/_superusers/auth-with-password", json=payload)
-                
-                # 2. Fallback for older PB versions (admins)
-                if r.status_code == 404:
-                    r = await c.post(f"{self.pb_url}/api/admins/auth-with-password", json=payload)
-
-                if r.status_code != 200:
-                    raise PocketBaseUnreachableError(f"PocketBase auth failed ({r.status_code}): {r.text}")
-                
-                data = r.json()
-                self._token = data["token"]
-                self._token_expires = now + 86_400
-
-                # Auto-ensure the media collection exists on the very first successful auth
-                if not self._collection_ensured:
-                    await self._ensure_media_collection(c)
-                    self._collection_ensured = True
-
-                return self._token
-
-        except httpx.RequestError as e:
-            raise PocketBaseUnreachableError(f"Cannot reach PocketBase at {self.pb_url}. Details: {e}")
-
-    async def _ensure_media_collection(self, client: httpx.AsyncClient):
-        """Creates the 'media' collection if it doesn't exist."""
-        r = await client.get(
-            f"{self.pb_url}/api/collections",
-            headers={"Authorization": f"Bearer {self._token}"}
-        )
-        if r.status_code == 200:
-            existing = [col["name"] for col in r.json().get("items", [])]
-            if "media" in existing:
-                return  # Already exists
-
-        body = {
-            "name": "media",
+    if existing is None:
+        created = await client.create_collection({
+            "name": MEDIA_COLLECTION_NAME,
             "type": "base",
-            "fields": [
-                {"name": "filename",      "type": "text",     "required": True},
-                {"name": "original_name", "type": "text",     "required": False},
-                {"name": "friendly_name", "type": "text",     "required": False},
-                {"name": "description",   "type": "text",     "required": False},
-                {"name": "size",          "type": "number",   "required": False},
-                {"name": "format",        "type": "text",     "required": False},
-                {"name": "file",          "type": "file",     "required": False, "options": {"maxSelect": 1, "maxSize": 20971520}},
-                
-                # --- Updated Autodate Fields ---
-                {
-                    "name": "created",       
-                    "type": "autodate",     
-                    "options": {
-                        "onCreate": True,
-                        "onUpdate": False
-                    }
-                },
-                {
-                    "name": "updated",       
-                    "type": "autodate",     
-                    "options": {
-                        "onCreate": True,
-                        "onUpdate": True
-                    }
-                },
-            ],
-        }
-        await client.post(
-            f"{self.pb_url}/api/collections",
-            headers={"Authorization": f"Bearer {self._token}"},
-            json=body,
-        )
-        logger.info("📦 Created 'media' collection in PocketBase")
+            "fields": [dict(f) for f in MEDIA_COLLECTION_FIELDS],
+            "listRule": "",
+            "viewRule": "",
+            "createRule": None,
+            "updateRule": None,
+            "deleteRule": None,
+        })
+        logger.info("Created 'media' collection in PocketBase")
+        return {"created": True, "added_fields": [], "collection": created}
 
-    async def upload(self, file_bytes: bytes, filename: str, original_name: str, file_size: int, file_format: str) -> dict:
-        token = await self._get_token()
+    existing_fields = existing.get("fields") or []
+    have = {f.get("name") for f in existing_fields}
+    missing = [dict(f) for f in MEDIA_COLLECTION_FIELDS if f["name"] not in have]
+    if not missing:
+        return {"created": False, "added_fields": [], "collection": existing}
 
-        try:
-            async with httpx.AsyncClient(timeout=30.0) as c:
-                # Send raw bytes directly to PocketBase
-                files = {"file": (filename, file_bytes, f"image/{file_format}")}
-                data = {
-                    "filename": filename,
-                    "original_name": original_name,
-                    "size": str(file_size),
-                    "format": file_format,
-                }
-                r = await c.post(
-                    f"{self.pb_url}/api/collections/media/records",
-                    headers={"Authorization": f"Bearer {token}"},
-                    data=data,
-                    files=files,
-                )
+    merged_fields = [dict(f) for f in existing_fields] + missing
+    payload = {
+        "name": existing.get("name", MEDIA_COLLECTION_NAME),
+        "type": existing.get("type", "base"),
+        "fields": merged_fields,
+        "indexes": existing.get("indexes", []),
+        "listRule": existing.get("listRule"),
+        "viewRule": existing.get("viewRule"),
+        "createRule": existing.get("createRule"),
+        "updateRule": existing.get("updateRule"),
+        "deleteRule": existing.get("deleteRule"),
+    }
+    updated = await client.update_collection(existing.get("id") or existing.get("name"), payload)
+    logger.info(
+        "Repaired 'media' collection in PocketBase (added: %s)",
+        ", ".join(f["name"] for f in missing),
+    )
+    return {
+        "created": False,
+        "added_fields": [f["name"] for f in missing],
+        "collection": updated,
+    }
 
-                if r.status_code not in (200, 201):
-                    raise MediaServiceError(f"PocketBase upload failed: {r.text[:200]}")
-
-                record = r.json()
-                cid = record.get("collectionId", "")
-                stored = record.get("file", "")
-                
-                return {
-                    "record_id": record["id"],
-                    "url": f"{self.pb_url}/api/files/{cid}/{record['id']}/{stored}",
-                    "filename": filename,
-                }
-        except httpx.RequestError as e:
-            raise PocketBaseUnreachableError(f"Connection failed: {e}")
-
-    async def list_files(self) -> List[dict]:
-        token = await self._get_token()
-        try:
-            async with httpx.AsyncClient(timeout=10.0) as c:
-                r = await c.get(
-                    f"{self.pb_url}/api/collections/media/records",
-                    headers={"Authorization": f"Bearer {token}"},
-                    params={"perPage": 500, "sort":"-created"},
-                )
-                if r.status_code != 200:
-                    raise MediaServiceError(f"Failed to list files: {r.text[:200]}")
-
-                result = []
-                for item in r.json().get("items", []):
-                    stored = item.get("file", "")
-                    cid = item.get("collectionId", "")
-                    result.append({
-                        "id": item["id"],
-                        "filename": item.get("filename", stored),
-                        "original_name": item.get("original_name", ""),
-                        "friendly_name": item.get("friendly_name", ""),
-                        "description": item.get("description", ""),
-                        "url": f"{self.pb_url}/api/files/{cid}/{item['id']}/{stored}",
-                        "size": item.get("size", 0),
-                        "format": item.get("format", ""),
-                        "created": item.get("created", ""),
-                    })
-                return result
-        except httpx.RequestError as e:
-            raise PocketBaseUnreachableError(f"Connection failed: {e}")
-
-    async def delete(self, record_id: str):
-        token = await self._get_token()
-        try:
-            async with httpx.AsyncClient(timeout=10.0) as c:
-                await c.delete(
-                    f"{self.pb_url}/api/collections/media/records/{record_id}",
-                    headers={"Authorization": f"Bearer {token}"},
-                )
-        except httpx.RequestError as e:
-            logger.error(f"PB unreachable during delete of {record_id}: {e}")
-
-    async def patch_metadata(self, record_id: str, updates: dict):
-        token = await self._get_token()
-        async with httpx.AsyncClient(timeout=10.0) as c:
-            await c.patch(
-                f"{self.pb_url}/api/collections/media/records/{record_id}",
-                headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
-                json=updates
-            )
-
-
-# ═══════════════════════════════════════════════════════
-#  MediaService — Strictly PocketBase
-# ═══════════════════════════════════════════════════════
 
 class MediaService:
-    def __init__(self):
-        self._pb_client: Optional[PocketBaseFileClient] = None
-        self._pb_error: Optional[str] = "PocketBase is not configured."
-        self.MEDIA_DIR = "uploads/media"
+    """Thin facade over the shared PocketBase client for media operations."""
 
-    def configure_pocketbase(self, pb_url: str, admin_email: str, admin_password: str):
-        """Synchronously apply config; connection tested lazily on first API call."""
-        if pb_url and admin_email and admin_password:
-            self._pb_client = PocketBaseFileClient(pb_url, admin_email, admin_password)
-            self._pb_error = None
-            logger.info(f"MediaService configured for PocketBase at {pb_url}")
-        else:
-            self._pb_client = None
-            self._pb_error = "Missing PocketBase credentials."
+    MEDIA_DIR = MEDIA_DIR
+
+    def __init__(self, client: Optional[PocketBaseClient]):
+        self.client = client
+
+    def _require_client(self) -> PocketBaseClient:
+        if self.client is None:
+            raise PocketBaseNotConfigured(
+                "PocketBase is not configured (url/admin email/admin password missing)."
+            )
+        return self.client
+
+    def _record_to_item(self, item: Dict[str, Any]) -> Dict[str, Any]:
+        stored = item.get("file", "")
+        client = self._require_client()
+        return {
+            "id": item.get("id", ""),
+            "filename": item.get("filename", stored),
+            "original_name": item.get("original_name", ""),
+            "friendly_name": item.get("friendly_name", ""),
+            "description": item.get("description", ""),
+            "url": client.file_url(item),
+            "size": item.get("size", 0),
+            "format": item.get("format", ""),
+            "created": item.get("created", ""),
+        }
 
     async def list_files(self) -> List[dict]:
-        if not self._pb_client:
-            raise MediaServiceError(self._pb_error)
-        return await self._pb_client.list_files()
+        client = self._require_client()
+        items: List[dict] = []
+        page = 1
+        while True:
+            payload = await client.list_records(
+                MEDIA_COLLECTION_NAME, page=page, per_page=200, sort="-created"
+            )
+            batch = payload.get("items", []) if isinstance(payload, dict) else []
+            items.extend(self._record_to_item(i) for i in batch)
+            total_pages = payload.get("totalPages", 1) if isinstance(payload, dict) else 1
+            if page >= total_pages or not batch:
+                break
+            page += 1
+        return items
 
-    async def delete_file(self, record_id: str):
-        if not self._pb_client:
-            raise MediaServiceError(self._pb_error)
-        await self._pb_client.delete(record_id)
+    async def find_by_filename(self, filename: str) -> Optional[dict]:
+        client = self._require_client()
+        escaped = filename.replace("\\", "\\\\").replace('"', '\\"')
+        payload = await client.list_records(
+            MEDIA_COLLECTION_NAME,
+            page=1,
+            per_page=1,
+            filter=f'filename="{escaped}"',
+        )
+        items = payload.get("items", []) if isinstance(payload, dict) else []
+        return self._record_to_item(items[0]) if items else None
 
-    async def patch_file(self, record_id: str, updates: dict):
-        if not self._pb_client:
-            raise MediaServiceError(self._pb_error)
-        await self._pb_client.patch_metadata(record_id, updates)
+    async def delete_file(self, record_id: str) -> None:
+        client = self._require_client()
+        await client.delete_record(MEDIA_COLLECTION_NAME, record_id)
+
+    async def patch_file(self, record_id: str, updates: dict) -> None:
+        client = self._require_client()
+        await client.update_record(MEDIA_COLLECTION_NAME, record_id, updates)
 
     async def process_and_save_image(self, file_contents: bytes, original_filename: str) -> dict:
-        """
-        Process an uploaded image entirely in RAM, then push to PocketBase.
-        """
-        if not self._pb_client:
-            raise MediaServiceError("Cannot upload: " + self._pb_error)
+        """Process an uploaded image entirely in RAM, then push it to PocketBase."""
+        client = self._require_client()
+        original_filename = os.path.basename(original_filename or "upload")
 
-        try:
-            # Load into memory
-            image = Image.open(io.BytesIO(file_contents))
-            has_alpha = image.mode in ('RGBA', 'P', 'LA') or (image.mode == 'P' and 'transparency' in image.info)
-            
-            # Setup output buffer
-            output_io = io.BytesIO()
-            import os
-            original_name = os.path.splitext(original_filename)[0]
-            timestamp = int(time.time())
-
-            # Convert & Compress directly into RAM
-            if has_alpha:
-                webp_image = image.convert('RGBA')
-                webp_image.save(output_io, 'WEBP', quality=80, method=4)
-                best_format = 'webp'
-            else:
-                image.convert('RGB').save(output_io, 'JPEG', quality=80, optimize=True)
-                best_format = 'jpg'
-
-            # Extract bytes from RAM buffer
-            file_bytes = output_io.getvalue()
-            best_size = len(file_bytes)
-            final_filename = f"{original_name}_{timestamp}.{best_format}"
-
-            # Upload directly to PB
-            result = await self._pb_client.upload(
-                file_bytes=file_bytes,
-                filename=final_filename,
-                original_name=original_filename,
-                file_size=best_size,
-                file_format=best_format,
+        if len(file_contents) > MAX_MEDIA_BYTES:
+            raise ImageProcessingError(
+                f"File is too large (max {MAX_MEDIA_BYTES // (1024 * 1024)} MB)."
             )
 
-            return {
-                "original": original_filename,
-                "saved_as": final_filename,
-                "url": result["url"],
+        try:
+            image = Image.open(io.BytesIO(file_contents))
+            image.load()
+        except Image.DecompressionBombError as exc:
+            raise ImageProcessingError("Image has too many pixels.") from exc
+        except Exception as exc:
+            raise ImageProcessingError(f"Not a valid image: {exc}") from exc
+
+        if image.width * image.height > MAX_IMAGE_PIXELS:
+            raise ImageProcessingError("Image has too many pixels.")
+
+        try:
+            has_alpha = image.mode in ("RGBA", "P", "LA", "PA") or (
+                image.mode == "P" and "transparency" in image.info
+            )
+            output_io = io.BytesIO()
+            if has_alpha:
+                image.convert("RGBA").save(output_io, "WEBP", quality=80, method=4)
+                best_format = "webp"
+                content_type = "image/webp"
+            else:
+                image.convert("RGB").save(output_io, "JPEG", quality=80, optimize=True)
+                best_format = "jpg"
+                content_type = "image/jpeg"
+        except Exception as exc:
+            raise ImageProcessingError(f"Failed to process image: {exc}") from exc
+
+        file_bytes = output_io.getvalue()
+        best_size = len(file_bytes)
+        final_filename = f"{uuid.uuid4().hex}.{best_format}"
+
+        record = await client.upload_file(
+            MEDIA_COLLECTION_NAME,
+            filename=final_filename,
+            file_bytes=file_bytes,
+            content_type=content_type,
+            fields={
+                "filename": final_filename,
+                "original_name": original_filename,
                 "size": best_size,
-                "format_chosen": best_format,
-                "storage": "pocketbase",
-                "record_id": result["record_id"]
-            }
+                "format": best_format,
+            },
+        )
 
-        except PocketBaseUnreachableError as e:
-            raise MediaServiceError(f"Upload failed - PocketBase Unreachable: {e}")
-        except Exception as e:
-            raise ImageProcessingError(f"Failed to process image: {e}")
-
-
-# ═══════════════════════════════════════════════════════
-#  Helper: build MediaService from ConfigService
-# ═══════════════════════════════════════════════════════
-
-def configure_media_from_db(db: Session, media_service: MediaService):
-    from services.config import ConfigService
-    settings = ConfigService(db).get_all_settings()
-
-    media_service.configure_pocketbase(
-        pb_url=settings.get("pb_url", "").strip(),
-        admin_email=settings.get("pb_admin_email", "").strip(),
-        admin_password=settings.get("pb_admin_password", "").strip()
-    )
-    return {"configured": media_service._pb_client is not None, "error": media_service._pb_error}
+        return {
+            "original": original_filename,
+            "saved_as": final_filename,
+            "url": client.file_url(record),
+            "size": best_size,
+            "format_chosen": best_format,
+            "storage": "pocketbase",
+            "record_id": record.get("id"),
+        }

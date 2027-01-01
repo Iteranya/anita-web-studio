@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
 
 from data import crud, schemas, models
+from src.permissions import normalize_permissions, validate_permissions
 
 # --- Password Hashing Setup (Replaces Passlib) ---
 
@@ -144,20 +145,26 @@ class UserService:
         return role
 
     def get_all_roles(self) -> Dict[str, List[str]]:
-        """Gets all roles and their permissions."""
-        return crud.get_all_roles(self.db)
+        """Gets all roles and their (normalized) permissions."""
+        return {name: normalize_permissions(perms) for name, perms in crud.get_all_roles(self.db).items()}
 
     def save_role(self, role_data: schemas.RoleCreate) -> models.Role:
         """
-        Creates or updates a role.
+        Creates or updates a role. Permission names are validated against
+        src.permissions.PERMISSIONS (unknown names -> 400).
         """
+        try:
+            permissions = validate_permissions(role_data.permissions)
+        except ValueError as exc:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+
         # Business Logic: Prevent modification of the 'admin' role's core permission.
-        if role_data.role_name == "admin" and role_data.permissions != ["*"]:
+        if role_data.role_name == "admin" and permissions != ["*"]:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="The 'admin' role must have the wildcard '*' permission."
             )
-        return crud.save_role(self.db, role_name=role_data.role_name, permissions=role_data.permissions)
+        return crud.save_role(self.db, role_name=role_data.role_name, permissions=permissions)
 
     def delete_role(self, role_name: str):
         """

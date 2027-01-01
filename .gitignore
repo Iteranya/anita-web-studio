@@ -8,6 +8,9 @@ venv
 *.json
 *.exe
 *.log
+# managed PocketBase runtime (binary + data)
+/pocketbase/
+/pb_data/
 !default_config.json
 !default_pages.json
 !default_roles.json

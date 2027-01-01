@@ -348,7 +348,6 @@
                   // Evaluate Status Variables
                   const isPublic = (page.labels || []).includes('any:read');
                   const isHome = (page.labels || []).includes('sys:home');
-                  const isTemplate = (page.labels || []).includes('sys:template');
                   const isHead = (page.labels || []).includes('sys:head');
 
                   return `
@@ -384,16 +383,7 @@
                         <span class="text-[11px] select-none ${isHome ? 'text-gray-800 font-medium' : 'text-gray-400'}">Home</span>
                       </div>
 
-                      <!-- Template Toggle -->
-                      <div class="flex items-center gap-1.5" title="Set as Template (sys:template)">
-                        <button data-sm-action="toggle-label" data-sm-slug="${page.slug}" data-sm-label="sys:template"
-                                class="relative inline-flex h-4 w-7 items-center rounded-full transition-colors focus:outline-none ${isTemplate ? 'bg-purple-500' : 'bg-gray-300'}">
-                          <span class="pointer-events-none inline-block h-3 w-3 transform rounded-full bg-white shadow-sm transition-transform ${isTemplate ? 'translate-x-3.5' : 'translate-x-0.5'}"></span>
-                        </button>
-                        <span class="text-[11px] select-none ${isTemplate ? 'text-gray-800 font-medium' : 'text-gray-400'}">Template</span>
-                      </div>
-
-                      <!-- Head Toggle (NEW) -->
+                      <!-- Head Toggle -->
                       <div class="flex items-center gap-1.5" title="Include in Head (sys:head)">
                         <button data-sm-action="toggle-label" data-sm-slug="${page.slug}" data-sm-label="sys:head"
                                 class="relative inline-flex h-4 w-7 items-center rounded-full transition-colors focus:outline-none ${isHead ? 'bg-orange-500' : 'bg-gray-300'}">
@@ -406,7 +396,7 @@
 
                     <!-- Type Badge -->
                     <span class="text-[10px] px-2 py-0.5 rounded font-medium ${page.type === 'html' ? 'bg-blue-100 text-blue-700' : 'bg-fuchsia-100 text-fuchsia-700'}">
-                      ${page.type || 'md'}
+                      ${page.type || 'html'}
                     </span>
                   </div>
                 `}).join('')}

@@ -6,6 +6,15 @@ from data.crud.labels import get_or_create_labels
 from services.users import hash_password
 
 
+_PASSWORD_HASHES = {}
+
+
+def _cached_hash(password):
+    if password not in _PASSWORD_HASHES:
+        _PASSWORD_HASHES[password] = hash_password(password)
+    return _PASSWORD_HASHES[password]
+
+
 def add_role(db, name, permissions):
     role = models.Role(role_name=name, permissions=list(permissions))
     db.add(role)
@@ -16,7 +25,7 @@ def add_role(db, name, permissions):
 def add_user(db, username, password="password123", role="admin"):
     user = models.User(
         username=username,
-        hashed_password=hash_password(password),
+        hashed_password=_cached_hash(password),
         role=role,
         display_name=username,
         disabled=False,
@@ -38,7 +47,7 @@ def add_setting(db, key, value):
     return setting
 
 
-def add_page(db, slug, *, title=None, type="markdown", author="system", labels=(), html=None, markdown=None):
+def add_page(db, slug, *, title=None, type="html", author="system", labels=(), html=None, markdown=None):
     page = models.Page(
         slug=slug,
         title=title or slug,
@@ -58,18 +67,26 @@ def add_page(db, slug, *, title=None, type="markdown", author="system", labels=(
     return page
 
 
-def add_template(db):
-    """Add the sys:template page that markdown preview/SSR needs."""
-    return add_page(
-        db,
-        "blog-template",
-        type="html",
-        labels=["sys:template", "any:read"],
-        html="<html><body>{{ markdown_content }}</body></html>",
-    )
-
-
 def login(client, username, password="password123"):
     r = client.post("/auth/login", data={"username": username, "password": password})
     assert r.status_code == 200, r.text
     return r
+
+
+def login_as(client, username, role="viewer"):
+    """Set a valid access_token cookie directly (skips password verification)."""
+    import os
+    from datetime import datetime, timedelta, timezone
+    import jwt
+
+    token = jwt.encode(
+        {
+            "username": username,
+            "role": role,
+            "display_name": username,
+            "exp": datetime.now(timezone.utc) + timedelta(hours=1),
+        },
+        os.environ["JWT_SECRET"],
+        algorithm="HS256",
+    )
+    client.cookies.set("access_token", token)

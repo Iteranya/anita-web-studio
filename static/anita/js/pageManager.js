@@ -10,7 +10,7 @@
 
   const P = {
     pages: [],
-    filter: 'all',   // 'all' | 'markdown' | 'html'
+    filter: 'all',   // 'all' | 'html'
 
     init() {
       // New page button
@@ -44,8 +44,7 @@
     async load() {
       try {
         let url = '/page/list';
-        if (P.filter === 'markdown') url = '/page/list/markdown';
-        else if (P.filter === 'html') url = '/page/list/html';
+        if (P.filter === 'html') url = '/page/list/html';
 
         const r = await csrfFetch(url);
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -61,14 +60,13 @@
     _openCreate() {
       Q('#pm-create-slug').value = '';
       Q('#pm-create-title').value = '';
-      Q('#pm-create-type').value = 'markdown';
       Q('#pm-create-modal')?.classList.remove('hidden');
     },
 
     async _doCreate() {
       const title = Q('#pm-create-title').value.trim();
       const slug  = Q('#pm-create-slug').value.trim() || title.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '');
-      const type  = Q('#pm-create-type').value;
+      const type  = 'html';   // pages are HTML-only
 
       if (!title) return;
 
@@ -87,11 +85,7 @@
         await P.load();
 
         // Redirect to editor
-        if (type === 'html') {
-          window.location.href = '/anita/page?slug=' + encodeURIComponent(slug);
-        } else {
-          window.location.href = '/anita/page?slug=' + encodeURIComponent(slug);
-        }
+        window.location.href = '/anita/page?slug=' + encodeURIComponent(slug);
       } catch (e) {
         alert('Gagal membuat: ' + e.message);
       }
@@ -137,8 +131,8 @@
             <div class="text-xs text-gray-400">/${p.slug}</div>
           </td>
           <td class="p-3 text-xs">
-            <span class="px-2 py-0.5 rounded ${p.type === 'html' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700'}">
-              ${p.type || 'markdown'}
+            <span class="px-2 py-0.5 rounded bg-blue-100 text-blue-700">
+              ${p.type || 'html'}
             </span>
           </td>
           <td class="p-3 text-xs text-gray-400">${p.author || '?'}</td>

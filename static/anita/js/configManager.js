@@ -13,7 +13,115 @@
 
     async init() {
       Q('#cfg-save')?.addEventListener('click', () => C.save());
+      Q('#cfg-pb-mode')?.addEventListener('change', () => C._applyPbMode());
+      Q('#cfg-pb-download')?.addEventListener('click', () => C.pbDownload());
+      Q('#cfg-pb-restart')?.addEventListener('click', () => C.pbRestart());
+      Q('#cfg-pb-reveal')?.addEventListener('click', () => C.pbReveal());
+      Q('#cfg-pb-reset')?.addEventListener('click', () => C.pbReset());
+      Q('#cfg-pb-test')?.addEventListener('click', () => C.pbTest());
       await C.load();
+    },
+
+    // ── PocketBase helpers ─────────────────────────────────────────────
+
+    _applyPbMode() {
+      const mode = Q('#cfg-pb-mode')?.value || 'managed';
+      const managed = Q('#cfg-pb-managed');
+      const external = Q('#cfg-pb-external');
+      if (managed) managed.classList.toggle('hidden', mode !== 'managed');
+      if (external) external.classList.toggle('hidden', mode !== 'external');
+      if (mode === 'managed') C.refreshPbStatus();
+    },
+
+    async refreshPbStatus() {
+      const dot = Q('#cfg-pb-status-dot');
+      const text = Q('#cfg-pb-status-text');
+      const ver = Q('#cfg-pb-version');
+      const dl = Q('#cfg-pb-download');
+      const open = Q('#cfg-pb-open');
+      if (!text) return;
+      try {
+        const r = await csrfFetch('/pb/status');
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const s = await r.json();
+
+        let color = 'bg-red-400';
+        let label = s.mode === 'managed' ? 'Tidak berjalan' : 'External';
+        if (s.reachable) { color = 'bg-green-500'; label = 'Connected'; }
+        else if (s.binary_present === false) { color = 'bg-amber-400'; label = 'Binary belum terpasang'; }
+        else if (s.running) { color = 'bg-amber-400'; label = 'Berjalan (belum merespons)'; }
+
+        if (dot) dot.className = 'inline-block h-2.5 w-2.5 rounded-full ' + color;
+        text.textContent = label + (s.url ? ' · ' + s.url : '');
+        if (ver) ver.textContent = (s.version ? 'v' + s.version : '') + (s.superuser_email ? ' · ' + s.superuser_email : '');
+        if (dl) dl.classList.toggle('hidden', !!s.binary_present);
+        if (open) open.href = (s.url || 'http://127.0.0.1:8090').replace(/\/$/, '') + '/_/';
+      } catch (e) {
+        text.textContent = 'Status tidak tersedia';
+        if (dot) dot.className = 'inline-block h-2.5 w-2.5 rounded-full bg-gray-300';
+      }
+    },
+
+    async _pbPost(url, btn, busyLabel) {
+      const orig = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = busyLabel || 'Memproses...'; }
+      try {
+        const r = await csrfFetch(url, { method: 'POST' });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(data.detail || ('HTTP ' + r.status));
+        return data;
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = orig; }
+      }
+    },
+
+    async pbDownload() {
+      const btn = Q('#cfg-pb-download');
+      try {
+        const data = await C._pbPost('/pb/download', btn, 'Mengunduh...');
+        C._toast('success', 'PocketBase ' + (data.version || '') + ' terpasang~');
+        C.refreshPbStatus();
+      } catch (e) { C._toast('error', 'Download gagal: ' + e.message); }
+    },
+
+    async pbRestart() {
+      const btn = Q('#cfg-pb-restart');
+      try {
+        await C._pbPost('/pb/restart', btn, 'Restarting...');
+        C._toast('success', 'PocketBase direstart~');
+        C.refreshPbStatus();
+      } catch (e) { C._toast('error', 'Restart gagal: ' + e.message); }
+    },
+
+    async pbReveal() {
+      const box = Q('#cfg-pb-revealed');
+      try {
+        const data = await C._pbPost('/pb/reveal-credentials', Q('#cfg-pb-reveal'), '...');
+        if (box) {
+          box.textContent = 'Email: ' + data.email + '\nPassword: ' + data.password;
+          box.classList.remove('hidden');
+        }
+      } catch (e) { C._toast('error', 'Gagal: ' + e.message); }
+    },
+
+    async pbReset() {
+      if (!confirm('Reset service credentials PocketBase? Password baru akan dibuat dan PocketBase direstart.')) return;
+      const btn = Q('#cfg-pb-reset');
+      try {
+        await C._pbPost('/pb/reset-credentials', btn, 'Resetting...');
+        C._toast('success', 'Credentials baru disimpan. Klik Reveal untuk melihat.');
+        Q('#cfg-pb-revealed')?.classList.add('hidden');
+        C.refreshPbStatus();
+      } catch (e) { C._toast('error', 'Reset gagal: ' + e.message); }
+    },
+
+    async pbTest() {
+      const out = Q('#cfg-pb-test-result');
+      if (out) out.textContent = 'Menguji...';
+      try {
+        const data = await C._pbPost('/pb/test', Q('#cfg-pb-test'), 'Menguji...');
+        if (out) out.textContent = data.ok ? ('✓ OK (' + data.collections + ' collections)') : ('✗ ' + (data.error || 'gagal'));
+      } catch (e) { if (out) out.textContent = '✗ ' + e.message; }
     },
 
     async load() {
@@ -37,6 +145,11 @@
         Q('#cfg-pb-url').value = data.pb_url || '';
         Q('#cfg-pb-email').value = data.pb_admin_email || '';
         Q('#cfg-pb-password').value = '';        // never populate
+        Q('#cfg-pb-mode').value = data.pb_mode || 'managed';
+        Q('#cfg-pb-port').value = data.pb_port || 8090;
+        Q('#cfg-pb-public-url').value = data.pb_public_url || '';
+        Q('#cfg-pb-public-proxy').checked = !!data.pb_public_proxy;
+        C._applyPbMode();
 
         // ── Midtrans ──
         // ── Midtrans ──
@@ -81,10 +194,13 @@
         allow_registration: Q('#cfg-allow-registration').checked,
 
         // ── PocketBase ──
-        pb_url:          Q('#cfg-pb-url').value.trim(),
-        pb_admin_email:  Q('#cfg-pb-email').value.trim(),
+        pb_mode:          Q('#cfg-pb-mode').value,
+        pb_port:          parseInt(Q('#cfg-pb-port').value, 10) || 8090,
+        pb_public_url:    Q('#cfg-pb-public-url').value.trim(),
+        pb_public_proxy:  Q('#cfg-pb-public-proxy').checked,
+        pb_url:           Q('#cfg-pb-url').value.trim(),
+        pb_admin_email:   Q('#cfg-pb-email').value.trim(),
         pb_admin_password: Q('#cfg-pb-password').value,
-
         // ── Midtrans ──
         midtrans_server_key:       Q('#cfg-midtrans-key').value.trim(),
         midtrans_merchant_id:      Q('#cfg-midtrans-merchant').value.trim(),

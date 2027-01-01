@@ -79,16 +79,15 @@ def flatten_labels_to_strings(v: Any) -> List[str]:
 class PageBase(BaseModel):
     title: str
     content: Optional[str] = None # Short description only, not actual page content
-    markdown: Optional[str] = None # Sanitized Until Per-Page CSP is Implemented
     html: Optional[str] = None  # EXEMPTED / UNTOUCHED / LITERALLY THE ENTIRE SITE
     labels: Optional[List[str]] = []
     tags: Optional[List[str]] = [] 
     thumb: Optional[str] = None
-    type: Optional[str] = "markdown"
+    type: Optional[str] = "html"
     author: Optional[str] = None
-    custom: Optional[Dict[str, Any]] = {} # Exempted These Are For Aina/Asta To Use
-    
-    @field_validator('title', 'content', 'markdown', 'author', 'thumb', 'type', mode='before')
+    custom: Optional[Dict[str, Any]] = {} # Exempted, arbitrary JSON metadata
+
+    @field_validator('title', 'content', 'author', 'thumb', 'type', mode='before')
     @classmethod
     def bleach_text_fields(cls, v):
         return sanitize_text(v)
@@ -96,18 +95,34 @@ class PageBase(BaseModel):
 class PageCreate(PageBase):
     slug: str # FOREVER IMMUTABLE
     html: None = Field(default=None, exclude=True)
-    markdown: None = Field(default=None, exclude=True)
 
     @field_validator('slug', mode='before')
     @classmethod
     def validate_slug(cls, v): 
         return validate_slug_format(v)
 
+    @field_validator('type', mode='before')
+    @classmethod
+    def only_html_type(cls, v):
+        if v in (None, ""):
+            return "html"
+        if v != "html":
+            raise ValueError("Only 'html' pages are supported (Markdown/blog was detached)")
+        return v
+
 class PageUpdate(PageBase):
     title: Optional[str] = None
     html: None = Field(default=None, exclude=True)
-    markdown: None = Field(default=None, exclude=True)
     model_config = ConfigDict(extra="ignore")
+
+    @field_validator('type', mode='before')
+    @classmethod
+    def only_html_type(cls, v):
+        if v in (None, ""):
+            return "html"
+        if v != "html":
+            raise ValueError("Only 'html' pages are supported (Markdown/blog was detached)")
+        return v
 
 class Page(PageBase):
     slug: str
@@ -124,115 +139,15 @@ class PageUpdateHTML(BaseModel):
     custom: Optional[Dict[str, Any]] = None
     labels: Optional[List[str]] = None
 
-class PageMarkdownUpdate(BaseModel):
-    markdown: str
-    tags: Optional[List[str]] = None
-    custom: Optional[Dict[str, Any]] = None
-    labels: Optional[List[str]] = None
-    
-
-    @field_validator('markdown', mode='before')
-    @classmethod
-    def bleach_markdown(cls, v): return sanitize_text(v)
-    
-    model_config = ConfigDict(extra="ignore")
-
 class PageData(Page):
-    # Overwrite these fields to exclude them from the JSON response
+    # Overwrite this field to exclude it from the JSON response
     html: Optional[str] = Field(default=None, exclude=True)
-    markdown: Optional[str] = Field(default=None, exclude=True)
 
 class PageSeed(PageBase):
     slug: str
     @field_validator('slug', mode='before')
     @classmethod
     def validate_slug(cls, v): return validate_slug_format(v)
-
-
-# --- Collection Schemas ---
-
-class CollectionBase(BaseModel):
-    title: str
-    schema: Dict[str, Any] = Field(alias='schema') 
-    description: Optional[str] = None
-    tags: Optional[List[str]] = []
-    labels: Optional[List[str]] = []
-    custom: Optional[Dict[str, Any]] = {}
-    author: Optional[str] = None
-
-    @field_validator('title', 'description', 'author', mode='before')
-    @classmethod
-    def bleach_collection_fields(cls, v): return sanitize_text(v)
-
-    @field_validator('custom', 'schema', mode='before')
-    @classmethod
-    def validate_and_bleach_dicts(cls, v): return sanitize_recursively(v)
-
-class CollectionCreate(CollectionBase):
-    slug: str
-    @field_validator('slug', mode='before')
-    @classmethod
-    def validate_slug(cls, v): return validate_slug_format(v)
-
-class CollectionUpdate(CollectionBase):
-    title: Optional[str] = None
-    schema: Optional[Dict[str, Any]] = Field(default=None, alias='schema')
-
-class Collection(CollectionBase):
-    id: int
-    slug: str
-    created: str
-    updated: str
-    @field_validator('labels', 'tags', mode='before')
-    @classmethod
-    def clean_labels_output(cls, v): return flatten_labels_to_strings(v)
-    model_config = ConfigDict(from_attributes=True)
-
-
-# --- Submission Schemas ---
-
-class SubmissionBase(BaseModel): # Bleach Everything Until Whitelist is Implemented
-    data: Dict[str, Any]
-    author: Optional[str] = None
-    custom: Optional[Dict[str, Any]] = {}
-    labels: Optional[List[str]] = []
-    tags: Optional[List[str]] = []
-    
-    @field_validator('author', mode='before')
-    @classmethod
-    def bleach_author(cls, v): return sanitize_text(v)
-    
-    # Validates keys as slugs, recurses and bleaches values
-    @field_validator('data', 'custom', mode='before')
-    @classmethod
-    def validate_and_bleach_dicts(cls, v):
-        return sanitize_recursively(v)
-
-class SubmissionCreate(SubmissionBase):
-    collection_slug: str
-    @field_validator('collection_slug', mode='before')
-    @classmethod
-    def validate_slug(cls, v): return validate_slug_format(v)
-
-class SubmissionUpdate(BaseModel):
-    data: Optional[Dict[str, Any]] = None
-    custom: Optional[Dict[str, Any]] = None
-    labels: Optional[List[str]] = None
-
-    @field_validator('data', 'custom', mode='before')
-    @classmethod
-    def validate_and_bleach_dicts(cls, v):
-        return sanitize_recursively(v)
-    
-class Submission(SubmissionBase):
-    id: int
-    collection_slug: str
-    created: str
-    updated: str
-    @field_validator('labels', 'tags', mode='before')
-    @classmethod
-    def clean_labels_output(cls, v): return flatten_labels_to_strings(v)
-    model_config = ConfigDict(from_attributes=True)
 
 
 # --- User Schemas ---
@@ -346,41 +261,6 @@ class UploadResult(BaseModel):
     status: str
     total: int
     files: List[UploadedFileReport]
-
-# --- Dashboard Schemas (Output only, no validation needed) ---
-
-class DashboardCoreCounts(BaseModel):
-    pages: int
-    collections: int
-    submissions: int
-    users: int
-    labels: int
-
-class DashboardPageStats(BaseModel):
-    public_count: int
-    blog_posts_count: int
-
-class DashboardActivityItem(BaseModel):
-    name: str
-    slug: str | None = None
-    count: int
-
-class DashboardActivity(BaseModel):
-    top_collections_by_submission: List[DashboardActivityItem]
-    top_labels_on_pages: List[DashboardActivityItem]
-
-class DashboardRecentItems(BaseModel):
-    newest_pages: List[Page]
-    latest_updates: List[Page]
-    latest_submissions: List[Submission]
-
-class DashboardStats(BaseModel):
-    core_counts: DashboardCoreCounts
-    page_stats: DashboardPageStats
-    activity: DashboardActivity
-    recent_items: DashboardRecentItems
-    class Config:
-        from_attributes = True
 
 # --- Internal Use Schemas Untouched By Frontend No Need For Cleaning Here ---
 

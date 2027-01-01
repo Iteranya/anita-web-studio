@@ -33,7 +33,7 @@ from routes import (
     public_route,
     roles_route,
     config_route,
-    pb_proxy,
+    pb_route,
     editor_route,
 )
 
@@ -123,11 +123,33 @@ async def lifespan(app: FastAPI):
     
     # Ensure tables exist (Safety check, though the copied DB should have them)
     database.Base.metadata.create_all(bind=database.engine)
-        
+
+    # Managed PocketBase runtime (skipped in tests / when explicitly disabled)
+    managed_pb = False
+    if os.getenv("ANITA_DISABLE_PB_RUNTIME") != "1":
+        try:
+            from services import pb_runtime
+            db = database.SessionLocal()
+            try:
+                result = await pb_runtime.start_managed(db)
+            finally:
+                db.close()
+            managed_pb = bool(result.get("started"))
+            if not managed_pb:
+                print(f"[PocketBase] managed runtime not started: {result.get('reason')}")
+        except Exception as exc:
+            print(f"[PocketBase] managed runtime failed to start: {exc}")
+
     yield # The application runs here
 
     # This code runs on shutdown
     print("👋 Application shutting down...")
+    if managed_pb:
+        try:
+            from services import pb_runtime
+            pb_runtime.stop_managed()
+        except Exception:
+            pass
 
 
 # --- FastAPI App Initialization ---
@@ -162,7 +184,8 @@ api_router = APIRouter(dependencies=[Depends(csrf_protect_dependency)])
 api_router.include_router(admin_route.router, tags=["Admin"])
 api_router.include_router(editor_route.router, tags=["Editor"])
 api_router.include_router(config_route.router, tags=["Config"])
-api_router.include_router(pb_proxy.router, tags=["PB Proxy"])
+api_router.include_router(pb_route.router, tags=["PocketBase"])
+api_router.include_router(pb_route.data_router, tags=["PocketBase Data"])
 api_router.include_router(media_route.router, tags=["Media"])
 api_router.include_router(file_route.router, tags=["Files"])
 api_router.include_router(roles_route.router, tags=["Roles"])
@@ -171,6 +194,8 @@ api_router.include_router(auth_route.router, tags=["Authentication"])
 api_router.include_router(public_route.router, tags=["Public"])   
 
 app.include_router(api_router)
+# Anonymous PocketBase pass-through lives outside the CSRF-protected API router.
+app.include_router(pb_route.public_router, tags=["PocketBase Public"])
 
 
 # --- Main Entry Point ---

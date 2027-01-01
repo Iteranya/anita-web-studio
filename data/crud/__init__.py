@@ -1,4 +1,3 @@
-# Import everything from the sub-modules to expose them at package level
 from .labels import (
     format_label_for_db,
     get_or_create_labels,
@@ -21,23 +20,6 @@ from .pages import (
     delete_page
 )
 
-from .collections import (
-    get_collection,
-    list_collections,
-    create_collection,
-    update_collection,
-    delete_collection
-)
-
-from .submissions import (
-    get_submission,
-    list_submissions,
-    search_submissions,
-    create_submission,
-    update_submission,
-    delete_submission
-)
-
 from .users import (
     get_user_by_username,
     list_users,
@@ -58,16 +40,12 @@ from .settings import (
 
 from .stats import (
     get_total_pages_count,
-    get_total_collections_count,
-    get_total_submissions_count,
     get_total_users_count,
     get_total_labels_count,
     get_pages_count_by_label,
-    get_top_collections_by_submission_count,
     get_top_labels_by_page_usage,
     get_recent_pages,
-    get_recently_updated_pages,
-    get_recent_submissions
+    get_recently_updated_pages
 )
 
 from .seed import (

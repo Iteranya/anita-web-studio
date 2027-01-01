@@ -1,9 +1,8 @@
 <div class="flex justify-between items-center mb-4">
   <h1 class="text-xl font-bold">Pages</h1>
   <div class="flex gap-2">
-    <button data-pm-filter="all"      class="px-3 py-1 text-sm border rounded active">Semua</button>
-    <button data-pm-filter="markdown" class="px-3 py-1 text-sm border rounded">Markdown</button>
-    <button data-pm-filter="html"     class="px-3 py-1 text-sm border rounded">HTML</button>
+    <button data-pm-filter="all"  class="px-3 py-1 text-sm border rounded active">Semua</button>
+    <button data-pm-filter="html" class="px-3 py-1 text-sm border rounded">HTML</button>
   </div>
   <button id="pm-new-page" class="bg-cyan-500 text-white px-4 py-2 rounded text-sm hover:bg-cyan-600">
     + Halaman Baru
@@ -35,13 +34,6 @@
       <div>
         <label class="block text-xs font-medium text-gray-600">Slug (opsional)</label>
         <input id="pm-create-slug" type="text" class="w-full border rounded px-3 py-2 text-sm" placeholder="auto-dari-judul">
-      </div>
-      <div>
-        <label class="block text-xs font-medium text-gray-600">Tipe</label>
-        <select id="pm-create-type" class="w-full border rounded px-3 py-2 text-sm">
-          <option value="markdown">Markdown</option>
-          <option value="html">HTML</option>
-        </select>
       </div>
       <div class="flex gap-2 justify-end pt-2">
         <button type="button" id="pm-cancel-create" class="px-4 py-2 text-sm border rounded">Batal</button>

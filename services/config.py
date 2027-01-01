@@ -71,11 +71,39 @@ class ConfigService:
                         detail=f"Route at index {i} is invalid. It must be an object with 'name' and 'schema' keys."
                     )
         
-        if key in ["ai_key", "theme", "system_note", "ai_endpoint", "base_llm"]:
+        if key in ["ai_key", "theme", "system_note", "ai_endpoint", "base_llm", "pb_url", "pb_public_url"]:
             if not isinstance(value, str):
                 raise HTTPException(
                     status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                     detail=f"Setting '{key}' must be a string."
+                )
+
+        if key == "pb_mode":
+            if value not in ("managed", "external"):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail="Setting 'pb_mode' must be 'managed' or 'external'."
+                )
+
+        if key == "pb_port":
+            if isinstance(value, bool) or not isinstance(value, int) or not (1024 <= value <= 65535):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail="Setting 'pb_port' must be an integer between 1024 and 65535."
+                )
+
+        if key == "pb_public_proxy":
+            if not isinstance(value, bool):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail="Setting 'pb_public_proxy' must be a boolean."
+                )
+
+        if key == "pb_allowed_collections":
+            if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail="Setting 'pb_allowed_collections' must be a list of strings."
                 )
 
     def save_settings(self, settings_data: Dict[str, Any]) -> Dict[str, Any]:

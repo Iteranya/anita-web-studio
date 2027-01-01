@@ -7,12 +7,6 @@ from .labels import format_label_for_db
 def get_total_pages_count(db: Session) -> int:
     return db.query(func.count(models.Page.id)).scalar()
 
-def get_total_collections_count(db: Session) -> int:
-    return db.query(func.count(models.Collection.id)).scalar()
-
-def get_total_submissions_count(db: Session) -> int:
-    return db.query(func.count(models.Submission.id)).scalar()
-
 def get_total_users_count(db: Session) -> int:
     return db.query(func.count(models.User.username)).scalar()
 
@@ -26,20 +20,6 @@ def get_pages_count_by_label(db: Session, label_name: str) -> int:
         .join(models.Page.labels)
         .filter(models.Label.name == formatted_label)
         .scalar()
-    )
-
-def get_top_collections_by_submission_count(db: Session, limit: int = 5) -> List[Tuple[str, str, int]]:
-    return (
-        db.query(
-            models.Collection.title,                                               
-            models.Collection.slug,                                              
-            func.count(models.Submission.id).label("submission_count")
-        )
-        .join(models.Submission, models.Collection.slug == models.Submission.collection_slug) 
-        .group_by(models.Collection.title, models.Collection.slug)                      
-        .order_by(func.count(models.Submission.id).desc())
-        .limit(limit)
-        .all()
     )
 
 def get_top_labels_by_page_usage(db: Session, limit: int = 10) -> List[Tuple[str, int]]:
@@ -60,6 +40,3 @@ def get_recent_pages(db: Session, limit: int = 5) -> List[models.Page]:
 
 def get_recently_updated_pages(db: Session, limit: int = 5) -> List[models.Page]:
     return db.query(models.Page).order_by(models.Page.updated.desc()).limit(limit).all()
-
-def get_recent_submissions(db: Session, limit: int = 5) -> List[models.Submission]:
-    return db.query(models.Submission).order_by(models.Submission.created.desc()).limit(limit).all()

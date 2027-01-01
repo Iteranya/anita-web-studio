@@ -68,18 +68,9 @@ class PageService:
         return updated_page
 
 
-    def update_existing_page_markdown(
-        self, slug: str, page_update_data: schemas.PageMarkdownUpdate
-    ) -> models.Page:
-        """
-        Updates only Markdown fields of an existing page.
-        """
-        db_page = self.get_page_by_slug(slug)
-
-        # FIX: Pass the Pydantic model directly. Do not .model_dump() here.
-        updated_page = crud.update_page(self.db, slug=db_page.slug, page_update=page_update_data)
-        return updated_page
-
+    def find_page_by_slug(self, slug: str) -> Optional[models.Page]:
+        """Gets a page by slug, returning None when it doesn't exist."""
+        return crud.get_page(self.db, slug=slug)
 
     def update_existing_page_html(
         self, slug: str, page_update_data: schemas.PageUpdateHTML

@@ -7,19 +7,70 @@
     <legend class="text-sm font-bold text-gray-700 px-2">PocketBase</legend>
     <div class="grid grid-cols-1 gap-3">
       <div>
-        <label class="block text-xs font-medium text-gray-600 mb-1">PB URL</label>
-        <input id="cfg-pb-url" type="url" class="w-full border rounded px-3 py-2 text-sm" placeholder="https://db.example.com/">
+        <label class="block text-xs font-medium text-gray-600 mb-1">Mode</label>
+        <select id="cfg-pb-mode" class="w-full border rounded px-3 py-2 text-sm">
+          <option value="managed">Managed — PocketBase lokal dijalankan Anita</option>
+          <option value="external">External — hubungkan ke PocketBase yang sudah ada</option>
+        </select>
       </div>
+
+      <!-- Managed card -->
+      <div id="cfg-pb-managed" class="rounded border bg-slate-50 p-3 space-y-2">
+        <div class="flex items-center gap-2 text-sm">
+          <span id="cfg-pb-status-dot" class="inline-block h-2.5 w-2.5 rounded-full bg-gray-300"></span>
+          <span id="cfg-pb-status-text" class="text-gray-600">Memeriksa status...</span>
+        </div>
+        <div id="cfg-pb-version" class="text-xs text-gray-400"></div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" id="cfg-pb-download" class="hidden text-xs border rounded px-3 py-1.5 bg-white hover:bg-gray-50">⬇ Download PocketBase</button>
+          <button type="button" id="cfg-pb-restart" class="text-xs border rounded px-3 py-1.5 bg-white hover:bg-gray-50">↻ Restart</button>
+          <a id="cfg-pb-open" href="#" target="_blank" rel="noopener" class="text-xs border rounded px-3 py-1.5 bg-white hover:bg-gray-50 inline-block">Open dashboard ↗</a>
+          <button type="button" id="cfg-pb-reveal" class="text-xs border rounded px-3 py-1.5 bg-white hover:bg-gray-50">Reveal credentials</button>
+          <button type="button" id="cfg-pb-reset" class="text-xs border rounded px-3 py-1.5 bg-white hover:bg-gray-50 text-red-600">Reset credentials</button>
+        </div>
+        <div id="cfg-pb-revealed" class="hidden text-xs bg-white border rounded p-2 font-mono whitespace-pre-wrap break-all"></div>
+      </div>
+
+      <!-- External fields -->
+      <div id="cfg-pb-external" class="grid grid-cols-1 gap-3">
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">PB URL</label>
+          <input id="cfg-pb-url" type="url" class="w-full border rounded px-3 py-2 text-sm" placeholder="https://db.example.com/">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">Admin Email</label>
+            <input id="cfg-pb-email" type="email" class="w-full border rounded px-3 py-2 text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">Admin Password</label>
+            <input id="cfg-pb-password" type="password" class="w-full border rounded px-3 py-2 text-sm" placeholder="Kosongkan = tidak diubah">
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button type="button" id="cfg-pb-test" class="text-xs border rounded px-3 py-1.5 hover:bg-gray-50">Test connection</button>
+        <span id="cfg-pb-test-result" class="text-xs text-gray-500"></span>
+      </div>
+
+      <hr class="border-gray-200">
+
       <div class="grid grid-cols-2 gap-3">
         <div>
-          <label class="block text-xs font-medium text-gray-600 mb-1">Admin Email</label>
-          <input id="cfg-pb-email" type="email" class="w-full border rounded px-3 py-2 text-sm">
+          <label class="block text-xs font-medium text-gray-600 mb-1">Public URL (browser)</label>
+          <input id="cfg-pb-public-url" type="url" class="w-full border rounded px-3 py-2 text-sm" placeholder="https://db.example.com">
+          <p class="text-xs text-gray-400 mt-1">Kosong = pakai PB URL / proxy</p>
         </div>
         <div>
-          <label class="block text-xs font-medium text-gray-600 mb-1">Admin Password</label>
-          <input id="cfg-pb-password" type="password" class="w-full border rounded px-3 py-2 text-sm" placeholder="Kosongkan = tidak diubah">
+          <label class="block text-xs font-medium text-gray-600 mb-1">Port lokal (managed)</label>
+          <input id="cfg-pb-port" type="number" min="1024" max="65535" class="w-full border rounded px-3 py-2 text-sm">
         </div>
       </div>
+      <label class="flex items-center gap-2 text-sm">
+        <input id="cfg-pb-public-proxy" type="checkbox">
+        Proxy publik <code>/pb-public</code> (anonim diteruskan ke PocketBase; aturan PB tetap berlaku)
+      </label>
     </div>
   </fieldset>
 

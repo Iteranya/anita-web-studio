@@ -4,8 +4,7 @@ from tests.helpers import add_admin, add_page, add_role, add_user, login
 
 EDITOR_PERMS = [
     "page:create", "page:read", "page:update", "page:delete",
-    "markdown:create", "markdown:update",
-    "html:create", "html:update",
+    "html:create", "html:read", "html:update", "html:delete",
 ]
 
 
@@ -47,7 +46,7 @@ def test_editor_cannot_create_page_with_system_label(client, db_session):
     _editor(db_session)
     login(client, "editor1")
     r = client.post("/page/", json={
-        "slug": "sneaky", "title": "Sneaky", "type": "markdown", "labels": ["sys:home"],
+        "slug": "sneaky", "title": "Sneaky", "type": "html", "labels": ["sys:home"],
     })
     assert r.status_code == 403
 

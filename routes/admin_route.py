@@ -8,7 +8,6 @@ from sqlalchemy.orm import Session
 
 from data.database import get_db
 from data.schemas import CurrentUser
-from routes.public_route import render_db_template
 from services.pages import PageService
 from services.users import UserService
 from src import dependencies as dep
@@ -97,22 +96,8 @@ def serve_any_post(
     if not can_view_page(user, permissions, page):
         raise HTTPException(status_code=404, detail="Page not found")
 
-    if page.type == "html":
-        return HTMLResponse(content=page.html, status_code=200)
+    # Pages are HTML-only (Markdown/blog was detached in Phase 1B)
+    if page.type != "html":
+        raise HTTPException(status_code=404, detail="Page not found")
 
-    markdown_template = page_service.get_first_page_by_labels(["sys:template", "any:read"])
-    if not markdown_template:
-        raise HTTPException(status_code=500, detail="System Error: Markdown template missing.")
-
-    context = {
-        "title": page.title,
-        "markdown_content": page.markdown,
-        "author": page.author if hasattr(page, "author") else "Unknown",
-        "published": page.created if hasattr(page, "created_at") else "",
-        "updated": page.updated if hasattr(page, "updated_at") else "",
-        "description": page.content if hasattr(page, "description") else "",
-        "thumb": page.thumb if hasattr(page, "thumbnail") else "",
-    }
-
-    rendered_html = render_db_template(markdown_template.html, context)
-    return HTMLResponse(content=rendered_html, status_code=200)
+    return HTMLResponse(content=page.html, status_code=200)

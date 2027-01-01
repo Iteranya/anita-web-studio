@@ -1,16 +1,30 @@
 import os
-import re  # <--- Import the regex module
-from typing import Optional
+import re
 from fastapi import APIRouter, Depends, Request, HTTPException
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse
+from sqlalchemy.orm import Session
 
+from data.database import get_db
+from data.schemas import CurrentUser
+from services.pages import PageService
+from services.users import UserService
+from src import policy
 from src.dependencies import get_current_user
 from src.security import issue_csrf_cookie
 
-router = APIRouter(tags=["Asta Markdown Editor"])
+router = APIRouter(tags=["Raw Editor"])
 
 # --- CONFIG ---
 RAW_INDEX_PATH = "static/raw/index.html"
+
+
+def get_page_service(db: Session = Depends(get_db)) -> PageService:
+    return PageService(db)
+
+
+def get_user_service(db: Session = Depends(get_db)) -> UserService:
+    return UserService(db)
+
 
 # --- HELPER ---
 def render_template(file_path: str, context: dict = None):
@@ -27,21 +41,28 @@ def render_template(file_path: str, context: dict = None):
 
     return HTMLResponse(content)
 
+
 # --- ROUTES ---
 
 @router.get("/editor/raw/{slug}", response_class=HTMLResponse)
 async def raw_editor_view(
-    slug: str, 
-    request: Request, 
-    user: Optional[dict] = Depends(get_current_user)
+    slug: str,
+    request: Request,
+    user: CurrentUser = Depends(get_current_user),
+    page_service: PageService = Depends(get_page_service),
+    user_service: UserService = Depends(get_user_service),
 ):
-    """
-    Serves the Single Page Application for the raw (Ace) editor.
-    """
-    if not user:
-        return RedirectResponse(url=f"/auth/login?next=/asta/editor/{slug}", status_code=302)
+    """Serves the raw (Ace) HTML editor — only for users who may edit the page."""
+    page = page_service.get_page_by_slug(slug)
+    permissions = user_service.get_user_permissions(user.username)
 
-    # This will now correctly inject the slug
+    may_edit = (
+        policy.can_access_page(user, permissions, "update", page)
+        and policy.has_page_type_permission(permissions, page.type, "update")
+    )
+    if not may_edit:
+        raise HTTPException(status_code=403, detail="You do not have permission to edit this page.")
+
     response = render_template(RAW_INDEX_PATH, {"slug": slug})
     issue_csrf_cookie(request, response)
     return response

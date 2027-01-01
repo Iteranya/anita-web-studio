@@ -60,3 +60,8 @@ dependencies = [
     "urllib3==2.4.0",
     "uvicorn==0.34.2",
 ]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-ra"

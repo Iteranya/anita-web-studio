@@ -6,6 +6,18 @@ from typing import List, Optional
 
 from data import crud, schemas, models
 
+# First path segment names owned by the app/router. A page slug must never shadow
+# one of these: admin UI (/anita), auth (/auth), editor (/editor), media (/media),
+# files (/file), page API (/page), PocketBase (/pb, /pb-public), public assets
+# (/css, /js), agent guide (/agent), quiz (/quiz), config (/config), users
+# (/users), API (/api), static (/static), plus legacy names (admin, login, blog).
+RESERVED_SLUGS = frozenset({
+    "admin", "api", "login", "static", "blog", "anita",
+    "auth", "editor", "media", "file", "page",
+    "pb", "pb-public", "config", "users", "agent", "quiz", "css", "js",
+})
+
+
 class PageService:
     def __init__(self, db: Session):
         self.db = db
@@ -35,8 +47,7 @@ class PageService:
         Creates a new page after performing business logic checks.
         """
         # 1. Check for forbidden slugs.
-        forbidden_slugs = {"admin", "api", "login", "static","blog", "anita"}
-        if page_data.slug in forbidden_slugs:
+        if page_data.slug in RESERVED_SLUGS:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"The slug '{page_data.slug}' is a reserved keyword."

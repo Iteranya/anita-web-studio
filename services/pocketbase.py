@@ -7,6 +7,7 @@ Replaces the two duplicated token caches that used to live in
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import json
 import time
@@ -75,6 +76,8 @@ class PocketBaseClient:
         self._timeout = timeout
         self._token: Optional[str] = None
         self._token_exp: float = 0.0
+        self._http_client: Optional[httpx.AsyncClient] = None
+        self._http_loop: Optional[asyncio.AbstractEventLoop] = None
 
     # -- low level ---------------------------------------------------------
 
@@ -83,11 +86,22 @@ class PocketBaseClient:
         return bool(self.url and self.email and self.password)
 
     def _http(self) -> httpx.AsyncClient:
-        return httpx.AsyncClient(
-            base_url=self.url,
-            timeout=self._timeout,
-            transport=self._transport,
-        )
+        """Return a pooled AsyncClient for this instance (re-created if the event loop changed)."""
+        loop = asyncio.get_running_loop()
+        if self._http_client is None or self._http_client.is_closed or self._http_loop is not loop:
+            self._http_client = httpx.AsyncClient(
+                base_url=self.url,
+                timeout=self._timeout,
+                transport=self._transport,
+            )
+            self._http_loop = loop
+        return self._http_client
+
+    async def aclose(self) -> None:
+        if self._http_client is not None and not self._http_client.is_closed:
+            await self._http_client.aclose()
+        self._http_client = None
+        self._http_loop = None
 
     async def _ensure_token(self, force: bool = False) -> str:
         if not self.configured:
@@ -95,12 +109,12 @@ class PocketBaseClient:
         if not force and self._token and (self._token_exp - TOKEN_SAFETY_MARGIN) > time.time():
             return self._token
 
+        http = self._http()
         try:
-            async with self._http() as http:
-                resp = await http.post(
-                    "/api/collections/_superusers/auth-with-password",
-                    json={"identity": self.email, "password": self.password},
-                )
+            resp = await http.post(
+                "/api/collections/_superusers/auth-with-password",
+                json={"identity": self.email, "password": self.password},
+            )
         except httpx.HTTPError as exc:
             raise PocketBaseUnreachable(f"Cannot reach PocketBase at {self.url}: {exc}") from exc
 
@@ -153,16 +167,16 @@ class PocketBaseClient:
             if headers:
                 merged_headers.update(headers)
             try:
-                async with self._http() as http:
-                    resp = await http.request(
-                        method,
-                        path,
-                        params=params,
-                        json=json_body,
-                        data=data,
-                        files=files,
-                        headers=merged_headers,
-                    )
+                http = self._http()
+                resp = await http.request(
+                    method,
+                    path,
+                    params=params,
+                    json=json_body,
+                    data=data,
+                    files=files,
+                    headers=merged_headers,
+                )
             except httpx.HTTPError as exc:
                 raise PocketBaseUnreachable(f"Cannot reach PocketBase at {self.url}: {exc}") from exc
 
@@ -185,8 +199,7 @@ class PocketBaseClient:
 
     async def health(self) -> Dict[str, Any]:
         try:
-            async with self._http() as http:
-                resp = await http.get("/api/health")
+            resp = await self._http().get("/api/health")
             if resp.status_code >= 400:
                 raise self._build_error(resp)
             return resp.json() if resp.content else {}
@@ -329,3 +342,14 @@ def get_client_for_settings(settings: Dict[str, Any]) -> PocketBaseClient:
 
 def clear_client_cache() -> None:
     _CLIENT_CACHE.clear()
+
+
+async def aclose_cached_clients() -> None:
+    """Close pooled HTTP clients on app shutdown and empty the registry."""
+    clients = list(_CLIENT_CACHE.values())
+    _CLIENT_CACHE.clear()
+    for client in clients:
+        try:
+            await client.aclose()
+        except Exception:
+            pass

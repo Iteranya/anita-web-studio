@@ -198,3 +198,23 @@ def test_resolve_public_pb_url_order():
     assert resolve_public_pb_url({"pb_public_proxy": True, "pb_url": "http://x"}) == "/pb-public"
     assert resolve_public_pb_url({"pb_url": "http://x/", "pb_public_proxy": False}) == "http://x"
     assert resolve_public_pb_url({}) == ""
+
+
+def test_http_client_is_pooled_across_requests():
+    """One AsyncClient per instance/event loop — a fresh client per call costs ~175ms on Windows."""
+    def handler(req):
+        if req.url.path.endswith("/auth-with-password"):
+            return httpx.Response(200, json={"token": _token()})
+        return httpx.Response(200, json={"items": [], "totalPages": 1})
+
+    client = _client(handler)
+
+    async def run():
+        first = client._http()
+        await client.list_records("posts")
+        second = client._http()
+        assert first is second
+        await client.aclose()
+        assert client._http_client is None
+
+    asyncio.run(run())

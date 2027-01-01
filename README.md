@@ -56,7 +56,7 @@ That's the difference between a blog feature and an architecture.
 ## Installation
 
 Anita uses [uv](https://docs.astral.sh/uv/) — `uv.lock` is the source of truth.
-Python 3.10+.
+Python 3.11+.
 
 ```bash
 # 1. Clone

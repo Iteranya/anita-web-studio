@@ -160,6 +160,11 @@ async def lifespan(app: FastAPI):
 
     # This code runs on shutdown
     print("👋 Application shutting down...")
+    try:
+        from services.pocketbase import aclose_cached_clients
+        await aclose_cached_clients()
+    except Exception:
+        pass
     if managed_pb:
         try:
             from services import pb_runtime

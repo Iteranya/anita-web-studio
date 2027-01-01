@@ -82,7 +82,7 @@ def test_vendored_libraries_present():
 
 def test_studio_uses_compiled_css_not_play_script():
     html = (STATIC / "anita/index.html").read_text(encoding="utf-8")
-    assert '/static/vendor/anita.css' in html
+    assert "/static/anita/anita.css" in html
     assert "tailwind.js" not in html
 
 

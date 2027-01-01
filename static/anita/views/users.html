@@ -1,73 +1,110 @@
-<div class="flex justify-between items-center mb-4">
-  <h1 class="text-xl font-bold">Users</h1>
-  <button id="um-new-user" class="bg-cyan-500 text-white px-4 py-2 rounded text-sm hover:bg-cyan-600">
-    + Admin Baru
-  </button>
-</div>
-
-<table class="w-full bg-white rounded-lg shadow">
-  <thead>
-    <tr class="border-b text-left text-xs text-gray-500 uppercase">
-      <th class="p-3">Username</th>
-      <th class="p-3">Display Name</th>
-      <th class="p-3">Role</th>
-      <th class="p-3 text-right">Aksi</th>
-    </tr>
-  </thead>
-  <tbody id="um-table-body"></tbody>
-</table>
-
-<!-- User Modal -->
-<div id="um-user-modal" class="hidden modal-overlay fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-  <div class="bg-white rounded-lg shadow-xl w-96 p-6">
-    <h2 id="um-user-modal-title" class="text-lg font-bold mb-4">Buat Admin Baru</h2>
-    <div class="space-y-3">
-      <div>
-        <label class="block text-xs font-medium text-gray-600 mb-1">Username</label>
-        <input id="um-user-username" type="text" class="w-full border rounded px-3 py-2 text-sm" required>
-      </div>
-      <div>
-        <label class="block text-xs font-medium text-gray-600 mb-1">Display Name</label>
-        <input id="um-user-display" type="text" class="w-full border rounded px-3 py-2 text-sm">
-      </div>
-      <div>
-        <label class="block text-xs font-medium text-gray-600 mb-1">Password</label>
-        <input id="um-user-password" type="password" class="w-full border rounded px-3 py-2 text-sm" placeholder="Min 8 karakter">
-      </div>
-    </div>
-    <div class="flex gap-2 justify-end mt-4">
-      <button id="um-cancel-user" class="px-4 py-2 text-sm border rounded">Batal</button>
-      <button id="um-save-user" class="px-4 py-2 text-sm bg-cyan-500 text-white rounded">Simpan</button>
-    </div>
+<div class="page-head">
+  <div>
+    <h1>Users &amp; Roles</h1>
+    <p class="page-sub">Accounts and their role-based permissions.</p>
+  </div>
+  <div class="toolbar" id="um-toolbar">
+    <button id="um-new-user" class="btn btn-primary" type="button"><i class="fas fa-user-plus"></i> New user</button>
   </div>
 </div>
 
-<!-- Password Modal -->
-<div id="um-password-modal" class="hidden modal-overlay fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-  <div class="bg-white rounded-lg shadow-xl w-80 p-6">
-    <h2 class="text-lg font-bold mb-2">Ganti Password</h2>
-    <p class="text-sm text-gray-500 mb-4">User: <strong id="um-pw-username"></strong></p>
+<div class="card">
+  <div class="card-head">
     <div>
-      <label class="block text-xs font-medium text-gray-600 mb-1">Password Baru</label>
-      <input id="um-pw-new" type="password" class="w-full border rounded px-3 py-2 text-sm" placeholder="Min 8 karakter">
+      <h2>Users</h2>
+      <p class="card-sub">People who can sign in to Anita.</p>
     </div>
-    <div class="flex gap-2 justify-end mt-4">
-      <button id="um-cancel-password" class="px-4 py-2 text-sm border rounded">Batal</button>
-      <button id="um-save-password" class="px-4 py-2 text-sm bg-yellow-500 text-white rounded">Simpan</button>
+  </div>
+  <div class="table-wrap" style="box-shadow:none">
+    <table class="table">
+      <thead>
+        <tr><th>Username</th><th>Display name</th><th>Role</th><th class="right">Actions</th></tr>
+      </thead>
+      <tbody id="um-table-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <div>
+      <h2>Roles</h2>
+      <p class="card-sub">Permissions granted to each role. Page labels still apply on top.</p>
+    </div>
+    <button id="um-new-role" class="btn" type="button"><i class="fas fa-plus"></i> New role</button>
+  </div>
+  <div class="table-wrap" style="box-shadow:none">
+    <table class="table">
+      <thead>
+        <tr><th>Role</th><th>Permissions</th><th class="right">Actions</th></tr>
+      </thead>
+      <tbody id="um-roles-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- User modal -->
+<div id="um-user-modal" class="modal-overlay hidden" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true">
+    <h2 class="modal-title" id="um-user-modal-title">New user</h2>
+    <form id="um-user-form">
+      <div class="field">
+        <label for="um-user-username">Username</label>
+        <input id="um-user-username" class="input" type="text" required autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="um-user-display">Display name</label>
+        <input id="um-user-display" class="input" type="text" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="um-user-role">Role</label>
+        <select id="um-user-role" class="select"></select>
+      </div>
+      <div class="field" id="um-user-password-field">
+        <label for="um-user-password">Password <span class="hint">(min 8 characters)</span></label>
+        <input id="um-user-password" class="input" type="password" autocomplete="new-password">
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close="um-user-modal">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="um-save-user">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Password modal -->
+<div id="um-password-modal" class="modal-overlay hidden" aria-hidden="true">
+  <div class="modal modal-sm" role="dialog" aria-modal="true">
+    <h2 class="modal-title">Change password</h2>
+    <p class="modal-text">User: <strong id="um-pw-username"></strong></p>
+    <div class="field">
+      <label for="um-pw-new">New password <span class="hint">(min 8 characters)</span></label>
+      <input id="um-pw-new" class="input" type="password" autocomplete="new-password">
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn" data-close="um-password-modal">Cancel</button>
+      <button type="button" class="btn btn-primary" id="um-save-password">Save</button>
     </div>
   </div>
 </div>
 
-<!-- Delete Modal -->
-<div id="um-delete-modal" class="hidden modal-overlay fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-  <div class="bg-white rounded-lg shadow-xl w-80 p-6">
-    <h2 class="text-lg font-bold mb-2">Hapus User?</h2>
-    <p class="text-sm text-gray-500 mb-4">User "<strong id="um-delete-name"></strong>" akan dihapus permanen.</p>
-    <div class="flex gap-2 justify-end">
-      <button id="um-cancel-delete" class="px-4 py-2 text-sm border rounded">Batal</button>
-      <button id="um-confirm-delete" class="px-4 py-2 text-sm bg-red-500 text-white rounded">Hapus</button>
-    </div>
+<!-- Role modal -->
+<div id="um-role-modal" class="modal-overlay hidden" aria-hidden="true">
+  <div class="modal modal-lg" role="dialog" aria-modal="true">
+    <h2 class="modal-title" id="um-role-modal-title">Edit role</h2>
+    <form id="um-role-form">
+      <div class="field">
+        <label for="um-role-name">Role name</label>
+        <input id="um-role-name" class="input" type="text" required autocomplete="off">
+      </div>
+      <div class="perm-wildcard">
+        <label class="check"><input type="checkbox" id="um-role-wildcard"> <span>Superadmin — every permission (<code>*</code>)</span></label>
+      </div>
+      <div id="um-role-perms"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close="um-role-modal">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="um-save-role">Save role</button>
+      </div>
+    </form>
   </div>
 </div>
-
-<script src="/static/anita/js/userManager.js"></script>

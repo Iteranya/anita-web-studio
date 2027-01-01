@@ -1,6 +1,8 @@
 # file: routes/admin_route.py
 
+import html as html_lib
 import os
+import re
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -26,30 +28,32 @@ def get_user_service(db: Session = Depends(get_db)) -> UserService:
     return UserService(db)
 
 
-def render_admin_page(view_slug: str) -> HTMLResponse:
+VIEW_SLUG_RE = re.compile(r"^[a-z0-9_-]+$")
+
+
+def render_admin_page(view_slug: str, user=None) -> HTMLResponse:
     """
-    Reads the shell HTML, injects the view content server-side,
-    and returns a complete page. No HTMX, no partials, no client-side routing.
-    Just a full HTML page every time.
+    Reads the shell HTML, injects the view partial server-side, and returns a
+    complete page. No HTMX, no client-side routing — one full HTML page per navigation.
     """
     shell_path = os.path.join(ADMIN_DIR, "index.html")
     view_path = os.path.join(ADMIN_DIR, "views", f"{view_slug}.html")
 
     if not os.path.exists(shell_path):
-        return HTMLResponse("Shell not found", status_code=500)
+        return HTMLResponse("Studio shell not found", status_code=500)
 
     with open(shell_path, "r", encoding="utf-8") as f:
         shell = f.read()
+    with open(view_path, "r", encoding="utf-8") as f:
+        view_content = f.read()
 
-    if os.path.exists(view_path):
-        with open(view_path, "r", encoding="utf-8") as f:
-            view_content = f.read()
-    else:
-        view_content = f'<div class="p-6 text-gray-500">View "{view_slug}" not found.</div>'
+    display_name = ""
+    if user is not None:
+        display_name = getattr(user, "display_name", None) or user.username
 
-    # Replace placeholder with view content
     html = shell.replace("<!-- VIEW_CONTENT -->", view_content)
-    html = html.replace("<!-- ACTIVE_TAB -->", view_slug)
+    html = html.replace("<!-- ACTIVE_TAB -->", html_lib.escape(view_slug))
+    html = html.replace("<!-- USER_NAME -->", html_lib.escape(display_name))
 
     return HTMLResponse(html)
 
@@ -70,14 +74,16 @@ async def admin_page(
     if not user:
         return RedirectResponse(url="/auth", status_code=302)
 
-    valid_views = {"dashboard", "page", "structure", "users", "media", "config"}
+    # A view is valid iff its partial exists (slug charset blocks path traversal).
+    if not VIEW_SLUG_RE.match(slug):
+        raise HTTPException(status_code=404, detail="Content not available")
+    view_path = os.path.join(ADMIN_DIR, "views", f"{slug}.html")
+    if not os.path.exists(view_path):
+        raise HTTPException(status_code=404, detail="Content not available")
 
-    if slug in valid_views:
-        response = render_admin_page(slug)
-        issue_csrf_cookie(request, response)
-        return response
-
-    raise HTTPException(status_code=404, detail="Content not available")
+    response = render_admin_page(slug, user)
+    issue_csrf_cookie(request, response)
+    return response
 
 
 @router.get("/anita/preview/{slug}", response_class=HTMLResponse)

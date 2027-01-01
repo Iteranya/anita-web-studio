@@ -27,6 +27,16 @@ class PasswordReset(BaseModel):
 # ROLE MANAGEMENT
 # ==========================================
 
+@router.get("/permissions")
+def list_permissions(
+    admin: CurrentUser = Depends(role_read),
+):
+    """Return the permission registry (single source of truth for role editors)."""
+    from src.permissions import PERMISSIONS
+
+    return {"items": [{"name": name, "description": desc} for name, desc in sorted(PERMISSIONS.items())]}
+
+
 @router.get("/roles", response_model=List[schemas.Role]) 
 def get_roles(
     user_service: UserService = Depends(get_user_service),

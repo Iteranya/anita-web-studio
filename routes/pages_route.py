@@ -136,8 +136,10 @@ def get_page(
 
     user_permissions = user_service.get_user_permissions(user.username)
 
-    # 2. Access Rights
+    # 2. Access Rights (read — or update, since the editor loads the page it edits)
     if policy.can_read_page(user, user_permissions, page):
+        return page
+    if policy.can_access_page(user, user_permissions, "update", page):
         return page
 
     raise HTTPException(status_code=404, detail="Page not found")

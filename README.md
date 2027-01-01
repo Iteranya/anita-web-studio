@@ -100,7 +100,7 @@ Environment variables (see `example.env`):
 ### Tests
 
 ```bash
-uv run pytest -q        # 431 tests, zero JavaScript framework required
+uv run pytest -q        # 433 tests, zero JavaScript framework required
 ```
 
 ## Frontend assets (offline-capable, like it's 1999)
@@ -131,7 +131,7 @@ one uvicorn worker, loopback HTTP; median of 100 requests, 50 for API routes):
 | Cold app import | 0.88 s |
 | Server RSS | 88 MB Anita + ~35 MB PocketBase; site DB ~1.3 MB |
 | Home page weight | 12.6 KB HTML · 14.5 KB theme CSS · 7 requests · 0 framework JS |
-| Dependencies | 13 direct runtime Python deps · 34 packages in `uv.lock` · 0 npm · 431 tests pass |
+| Dependencies | 13 direct runtime Python deps · 34 packages in `uv.lock` · 0 npm · 433 tests pass |
 
 ## Roadmap (deliberately short)
 

@@ -239,11 +239,38 @@ def test_upload_success_route(client, db_session, fake_pb):
     assert "error" not in report
 
 
-def test_get_media_redirects_to_pocketbase(client, db_session, fake_pb):
+def test_get_media_proxies_pocketbase_bytes_same_origin(client, db_session, fake_pb, monkeypatch):
     fake_pb.records = [{"id": "r1", "collectionId": "c1", "file": "abc.webp", "filename": "abc.webp"}]
+    calls = []
+
+    async def fake_fetch(url):
+        calls.append(url)
+        return b"webp-bytes", "image/webp"
+
+    monkeypatch.setattr(media_route, "_fetch_upstream_media", fake_fetch)
     r = client.get("/media/abc.webp", follow_redirects=False)
-    assert r.status_code == 302
-    assert r.headers["location"] == "http://pb.test/api/files/c1/r1/abc.webp"
+    assert r.status_code == 200
+    assert r.content == b"webp-bytes"
+    assert r.headers["content-type"].startswith("image/webp")
+    assert r.headers["x-content-type-options"] == "nosniff"
+    assert r.headers["cache-control"].startswith("public, max-age=300")
+    assert calls == ["http://pb.test/api/files/c1/r1/abc.webp"]
+
+
+def test_list_media_returns_same_origin_alias(client, db_session, fake_pb):
+    _admin(client, db_session)
+    fake_pb.records = [{"id": "r1", "collectionId": "c1", "file": "abc.webp", "filename": "abc.webp", "size": 3, "format": "webp"}]
+    r = client.get("/api/media/")
+    assert r.status_code == 200
+    assert r.json()[0]["url"] == "/media/abc.webp"
+
+
+def test_upload_success_route_reports_same_origin_url(client, db_session, fake_pb):
+    _admin(client, db_session)
+    r = client.post("/api/media/", files=[("files", ("photo.png", _png_bytes(), "image/png"))])
+    assert r.status_code == 200, r.text
+    report = r.json()["files"][0]
+    assert report["url"] == f"/media/{report['saved_as']}"
 
 
 def test_get_media_rejects_traversal(client, db_session, fake_pb):

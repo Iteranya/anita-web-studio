@@ -7,6 +7,10 @@ from data.database import get_db
 from data import schemas
 from services.auth import AuthService
 from services.users import UserService
+from services.config import ConfigService
+from src.audit import logger
+from src.ratelimit import is_limited, record_failure, reset, retry_after
+from src.security import issue_csrf_cookie
 
 def get_user_service(db: Session = Depends(get_db)) -> UserService:
     return UserService(db)
@@ -55,6 +59,16 @@ async def serve_auth_page(user_service: UserService = Depends(get_user_service))
     
     return RedirectResponse("/auth/login")
 
+@router.get("/auth/check-setup")
+async def check_setup(user_service: UserService = Depends(get_user_service)):
+    """
+    Client-side helper to check if the app needs to run the setup flow.
+    NOTE: must stay declared BEFORE /auth/{slug}, otherwise {slug} swallows it.
+    """
+    return {
+        "initialized": is_system_initialized(user_service)
+    }
+
 @router.get("/auth/{slug}", response_class=HTMLResponse)
 async def auth_router(slug: str, request: Request):
     
@@ -65,31 +79,50 @@ async def auth_router(slug: str, request: Request):
     # 1. HTMX Request -> Return just the <div x-data...> Partial
     if request.headers.get("HX-Request"):
         view_path = os.path.join(AUTH_DIR, "views", f"{slug}.html")
-        return render_no_cache_html(view_path, True)
-    
-    # 2. Browser Request -> Return the Shell (index.html)
-    # The Shell will then JS-fetch the content for {slug}
-    shell_path = os.path.join(AUTH_DIR, "index.html")
-    return render_no_cache_html(shell_path, False)
+        response = render_no_cache_html(view_path, True)
+    else:
+        # 2. Browser Request -> Return the Shell (index.html)
+        # The Shell will then JS-fetch the content for {slug}
+        shell_path = os.path.join(AUTH_DIR, "index.html")
+        response = render_no_cache_html(shell_path, False)
+
+    issue_csrf_cookie(request, response)
+    return response
 
 
 # --- ROUTES ---
 
 @router.post("/auth/login")
 async def login_for_access_token(
+    request: Request,
     response: Response,
     username: str = Form(...),
     password: str = Form(...),
     remember_me: bool = Form(False),
     auth_service: AuthService = Depends(get_auth_service)
 ):
+    # 0. Rate limit failed attempts per (client ip, username)
+    client_ip = request.client.host if request.client else "unknown"
+    limit_key = f"{client_ip}|{username.strip().lower()}"
+    if is_limited(limit_key):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many failed login attempts. Please try again later.",
+            headers={"Retry-After": str(retry_after(limit_key))},
+        )
+
     # 1. Authenticate using the AuthService
     user = auth_service.authenticate_user(username, password)
     if not user:
+        record_failure(limit_key)
+        logger.warn(f"Login failed for user '{username}' from {client_ip}")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect username or password",
         )
+
+    reset(limit_key)
+    logger.info(f"Login succeeded for user '{username}' from {client_ip}")
 
     # 2. Define Expiry based on "Remember Me"
     # The default expiry is handled within the AuthService, so we only need to
@@ -174,15 +207,6 @@ async def setup_admin_account(
         "message": "Admin account created successfully. You may now login."
     }
 
-@router.get("/auth/check-setup")
-async def check_setup(user_service: UserService = Depends(get_user_service)):
-    """
-    Client-side helper to check if the app needs to run the setup flow.
-    """
-    return {
-        "initialized": is_system_initialized(user_service)
-    }
-
 
 
 @router.post("/auth/register", status_code=status.HTTP_201_CREATED)
@@ -191,12 +215,20 @@ async def register_user(
     password: str = Form(...),
     confirm_password: str = Form(...),
     display_name: str = Form(None), # Optional
-    user_service: UserService = Depends(get_user_service)
+    user_service: UserService = Depends(get_user_service),
+    db: Session = Depends(get_db),
 ):
     """
-    Public endpoint to register a new account. 
-    The role is strictly enforced as 'user'.
+    Public endpoint to register a new account — only when the admin has
+    enabled `allow_registration` in the system config. Role is enforced as 'viewer'.
     """
+    # 0. Registration switch (off by default)
+    if not ConfigService(db).get_setting_value("allow_registration", False):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Registration is disabled.",
+        )
+
     # 1. Input Validation
     if password != confirm_password:
         raise HTTPException(

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import uvicorn
 from dotenv import load_dotenv
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
@@ -36,6 +36,8 @@ from routes import (
     pb_proxy,
     editor_route,
 )
+
+from src.security import csrf_protect_dependency
 
 # --- Interactive Setup Helper ---
 def interactive_setup():
@@ -155,7 +157,7 @@ app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static-di
 app.mount("/uploads", StaticFiles(directory=BASE_DIR / "uploads"), name="uploads-directory")
 
 # --- API Router Organization ---
-api_router = APIRouter()
+api_router = APIRouter(dependencies=[Depends(csrf_protect_dependency)])
 
 api_router.include_router(admin_route.router, tags=["Admin"])
 api_router.include_router(editor_route.router, tags=["Editor"])

@@ -17,6 +17,19 @@ from main import app
 from data.database import Base, get_db
 
 
+class CSRFTestClient(TestClient):
+    """TestClient that echoes the csrftoken cookie into X-CSRFToken on unsafe methods."""
+
+    def request(self, method, url, *args, **kwargs):
+        if str(method).upper() not in ("GET", "HEAD", "OPTIONS"):
+            token = self.cookies.get("csrftoken")
+            if token:
+                headers = dict(kwargs.get("headers") or {})
+                headers.setdefault("X-CSRFToken", token)
+                kwargs["headers"] = headers
+        return super().request(method, url, *args, **kwargs)
+
+
 @pytest.fixture(scope="function")
 def db_session():
     """
@@ -43,7 +56,23 @@ def db_session():
 @pytest.fixture(scope="function")
 def client(db_session):
     """
-    The TestClient that uses the db_session created above.
+    CSRF-aware TestClient wired to the per-test database.
+    Primes the csrftoken cookie so mutating calls work without extra ceremony.
+    """
+    def override_get_db():
+        yield db_session
+
+    app.dependency_overrides[get_db] = override_get_db
+    with CSRFTestClient(app) as c:
+        c.get("/auth/login")  # primes the csrftoken cookie
+        yield c
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture(scope="function")
+def raw_client(db_session):
+    """
+    Plain TestClient (no automatic CSRF header) for negative CSRF tests.
     """
     def override_get_db():
         yield db_session

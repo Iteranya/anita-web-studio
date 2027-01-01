@@ -11,6 +11,10 @@ from src.dependencies import require_admin
 
 router = APIRouter(prefix="/config", tags=["Config"])
 
+# Write-only fields: never returned to the browser, never overwritten by mask/empty
+SECRET_FIELDS = ("pb_admin_password", "midtrans_server_key", "ai_key")
+SECRET_MASK = "********"
+
 # ──────────────────────────────────────────────────
 # SystemConfiguration — Extended with PB + Midtrans
 # ──────────────────────────────────────────────────
@@ -24,6 +28,9 @@ class SystemConfiguration(BaseModel):
     ai_key: Optional[str] = ""
     theme: Optional[str] = "default"
     routes: Optional[List[Dict[str, Any]]] = []
+
+    # ── Auth ──
+    allow_registration: bool = False
 
     # ── PocketBase ──
     pb_url: str = Field(
@@ -88,6 +95,12 @@ def get_config(
     service = ConfigService(db)
     service.seed_initial_settings()
     settings = service.get_all_settings()
+
+    # Mask secrets — they are write-only
+    for field in SECRET_FIELDS:
+        if settings.get(field):
+            settings[field] = SECRET_MASK
+
     return settings
 
 
@@ -100,11 +113,16 @@ def update_config(
     service = ConfigService(db)
     settings_data = updated.model_dump()
 
-    # Never overwrite secrets with empty strings
-    if not settings_data.get("pb_admin_password", "").strip():
-        del settings_data["pb_admin_password"]
-    if not settings_data.get("ai_key", "").strip():
-        del settings_data["ai_key"]
+    # Never overwrite secrets with empty strings or the mask placeholder
+    for field in SECRET_FIELDS:
+        if str(settings_data.get(field, "")).strip() in ("", SECRET_MASK):
+            settings_data.pop(field, None)
 
     saved_settings = service.save_settings(settings_data)
+
+    # Mask secrets in the response as well
+    for field in SECRET_FIELDS:
+        if saved_settings.get(field):
+            saved_settings[field] = SECRET_MASK
+
     return saved_settings

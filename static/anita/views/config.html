@@ -31,7 +31,7 @@
       <div class="grid grid-cols-2 gap-3">
         <div>
           <label class="block text-xs font-medium text-gray-600 mb-1">Server Key</label>
-          <input id="cfg-midtrans-key" type="text" class="w-full border rounded px-3 py-2 text-sm">
+          <input id="cfg-midtrans-key" type="password" class="w-full border rounded px-3 py-2 text-sm" placeholder="Kosongkan = tidak diubah">
         </div>
         <div>
           <label class="block text-xs font-medium text-gray-600 mb-1">Merchant ID</label>
@@ -101,6 +101,16 @@
         <textarea id="cfg-system-note" rows="3" class="w-full border rounded px-3 py-2 text-sm"></textarea>
       </div>
     </div>
+  </fieldset>
+
+  <!-- Security -->
+  <fieldset class="border rounded-lg p-4">
+    <legend class="text-sm font-bold text-gray-700 px-2">Keamanan</legend>
+    <label class="flex items-center gap-2 text-sm">
+      <input id="cfg-allow-registration" type="checkbox">
+      Izinkan pendaftaran publik (/auth/register)
+    </label>
+    <p class="text-xs text-gray-400 mt-1">Default: nonaktif. Bila aktif, akun baru mendapat role <code>viewer</code>.</p>
   </fieldset>
 
   <!-- Theme -->

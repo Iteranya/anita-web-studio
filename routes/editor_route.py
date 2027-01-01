@@ -5,12 +5,12 @@ from fastapi import APIRouter, Depends, Request, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from src.dependencies import get_current_user
+from src.security import issue_csrf_cookie
 
 router = APIRouter(tags=["Asta Markdown Editor"])
 
 # --- CONFIG ---
 RAW_INDEX_PATH = "static/raw/index.html"
-AINA_INDEX_PATH = "static/aina/index.html"
 
 # --- HELPER ---
 def render_template(file_path: str, context: dict = None):
@@ -36,25 +36,12 @@ async def raw_editor_view(
     user: Optional[dict] = Depends(get_current_user)
 ):
     """
-    Serves the Single Page Application for the Editor.
+    Serves the Single Page Application for the raw (Ace) editor.
     """
     if not user:
         return RedirectResponse(url=f"/auth/login?next=/asta/editor/{slug}", status_code=302)
 
     # This will now correctly inject the slug
-    return render_template(RAW_INDEX_PATH, {"slug": slug})
-
-@router.get("/editor/aina/{slug}", response_class=HTMLResponse)
-async def aina_editor_view(
-    slug: str, 
-    request: Request, 
-    user: Optional[dict] = Depends(get_current_user)
-):
-    """
-    Serves the Single Page Application for the Editor.
-    """
-    if not user:
-        return RedirectResponse(url=f"/auth/login?next=/anita/", status_code=302)
-
-    # This will now correctly inject the slug
-    return render_template(AINA_INDEX_PATH, {"slug": slug})
+    response = render_template(RAW_INDEX_PATH, {"slug": slug})
+    issue_csrf_cookie(request, response)
+    return response

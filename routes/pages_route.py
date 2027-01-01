@@ -8,6 +8,7 @@ from data.schemas import CurrentUser
 from services.pages import PageService
 from services.users import UserService
 from src import dependencies as dep
+from src import policy
 from src.audit import logger
 
 # TODO: Figure out what the user can fetch *before* fetching from database for performance.
@@ -59,7 +60,11 @@ def create_page(
         page_in.type = "markdown"
 
     permissions = user_service.get_user_permissions(user.username)
-    
+
+    # 0.5 System labels are admin-only
+    if policy.sys_labels(page_in.labels) and not policy.is_wildcard(permissions):
+        raise HTTPException(status_code=403, detail="Only admins can assign system labels.")
+
     # 1. Base Page Permission
     can_create_page = "*" in permissions or "page:create" in permissions
     
@@ -196,7 +201,7 @@ def get_page(
     label_names = get_label_names(page.labels)
     
     # 1. Public Access (No type check needed just to view the website)
-    if "any:read" in label_names:
+    if policy.can_view_page(None, None, page):
         return page
 
     if not user:
@@ -205,11 +210,7 @@ def get_page(
     user_permissions = user_service.get_user_permissions(user.username)
     
     # 2. Access Rights
-    is_admin = "*" in user_permissions or "page:read" in user_permissions
-    role_allowed = f"{user.role}:read" in label_names
-    is_author = page.author == user.username
-
-    if is_admin or role_allowed or is_author:
+    if policy.can_view_page(user, user_permissions, page):
         return page
 
     raise HTTPException(status_code=404, detail="Page not found")
@@ -266,6 +267,11 @@ def update_page(
                 detail=f"You lack permission to change page type to {page_update.type}."
             )
 
+    # 4. System label protection
+    if page_update.labels is not None and "labels" in page_update.model_fields_set and not policy.is_wildcard(user_permissions):
+        if policy.sys_labels(page_update.labels) != policy.sys_labels(label_names):
+            raise HTTPException(status_code=403, detail="Only admins can change system labels.")
+
     logger.info(f"User '{user.username}' updating page '{slug}'")
     return page_service.update_existing_page(slug=slug, page_update_data=page_update)
 
@@ -283,6 +289,10 @@ def delete_page(
 
     label_names = get_label_names(db_page.labels)
     user_permissions = user_service.get_user_permissions(user.username)
+
+    # 1.5 System pages cannot be deleted by non-admins
+    if policy.sys_labels(label_names) and not policy.is_wildcard(user_permissions):
+        raise HTTPException(status_code=403, detail="System pages cannot be deleted.")
 
     # 1. Access Rights
     is_admin = "*" in user_permissions or "page:delete" in user_permissions
@@ -346,6 +356,11 @@ def update_page_markdown(
     if not can_update_markdown:
         raise HTTPException(status_code=403, detail="Missing 'markdown:update' permission.")
 
+    # 4. System label protection
+    if page_update.labels is not None and "labels" in page_update.model_fields_set and not policy.is_wildcard(user_permissions):
+        if policy.sys_labels(page_update.labels) != policy.sys_labels(label_names):
+            raise HTTPException(status_code=403, detail="Only admins can change system labels.")
+
     return page_service.update_existing_page_markdown(slug=slug, page_update_data=page_update)
 
 
@@ -385,5 +400,10 @@ def update_page_html(
     
     if not can_update_html:
         raise HTTPException(status_code=403, detail="Missing 'html:update' permission.")
+
+    # 4. System label protection
+    if page_update.labels is not None and "labels" in page_update.model_fields_set and not policy.is_wildcard(user_permissions):
+        if policy.sys_labels(page_update.labels) != policy.sys_labels(label_names):
+            raise HTTPException(status_code=403, detail="Only admins can change system labels.")
 
     return page_service.update_existing_page_html(slug=slug, page_update_data=page_update)

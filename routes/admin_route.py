@@ -11,8 +11,9 @@ from data.schemas import CurrentUser
 from routes.public_route import render_db_template
 from services.pages import PageService
 from services.users import UserService
-from src.dependencies import optional_user
 from src import dependencies as dep
+from src.policy import can_view_page
+from src.security import issue_csrf_cookie
 
 router = APIRouter(tags=["Anita"])
 ADMIN_DIR = "static/anita"
@@ -73,7 +74,9 @@ async def admin_page(
     valid_views = {"dashboard", "page", "structure", "users", "media", "config"}
 
     if slug in valid_views:
-        return render_admin_page(slug)
+        response = render_admin_page(slug)
+        issue_csrf_cookie(request, response)
+        return response
 
     raise HTTPException(status_code=404, detail="Content not available")
 
@@ -89,6 +92,10 @@ def serve_any_post(
         return RedirectResponse(url="/auth", status_code=302)
 
     page = page_service.get_page_by_slug(slug)
+
+    permissions = user_service.get_user_permissions(user.username)
+    if not can_view_page(user, permissions, page):
+        raise HTTPException(status_code=404, detail="Page not found")
 
     if page.type == "html":
         return HTMLResponse(content=page.html, status_code=200)

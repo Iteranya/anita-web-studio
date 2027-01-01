@@ -8,30 +8,11 @@ from services.auth import AuthService
 from services.users import UserService
 from data.database import get_db
 from data import schemas
-from fastapi_csrf_protect import CsrfProtect
 
 def get_auth_service(db: Session = Depends(get_db)) -> AuthService:
     """Dependency to get an instance of AuthService with a DB session."""
     user_service = UserService(db)
     return AuthService(user_service)
-
-def csrf_protect_dependency( # This should be called 'Support Older Browser' Feature Instead of CSRF Feature
-    request: Request, 
-    csrf_protect: CsrfProtect = Depends()
-):
-    """
-    A dependency that enforces CSRF protection on state-changing methods.
-    
-    It checks the request method. If it's a "safe" method (GET, HEAD, OPTIONS),
-    it does nothing. For all other methods (POST, PUT, DELETE, PATCH), it
-    validates the CSRF token. This dependency should be applied at the router level
-    for all protected API endpoints.
-    """
-    safe_methods = {"GET", "HEAD", "OPTIONS"}
-    
-    if request.method.upper() not in safe_methods:
-        csrf_protect.validate_csrf_in_request()
-
 
 def get_current_user(
     access_token: Optional[str] = Cookie(None),
@@ -132,6 +113,11 @@ media_create = require_permission("media:create")
 media_read = require_permission("media:read") # List all media perm, by default, all media can be accessed publicly
 media_update = require_permission("media:update") # Media Meta Data Edit
 media_delete = require_permission("media:delete")
+
+# Legacy /file/ uploads (uploads/file)
+file_read = require_permission("file:read")
+file_create = require_permission("file:create")
+file_delete = require_permission("file:delete")
 
 config_access = require_permission("config:read") # Does not show keys
 config_edit = require_permission("config:update")

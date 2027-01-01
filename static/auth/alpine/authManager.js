@@ -1,3 +1,5 @@
+import { authApi } from '../api.js';
+
 export default () => ({
     username: '',
     password: '',
@@ -16,7 +18,7 @@ export default () => ({
         if (['login', 'register'].includes(this.mode)) {
             try {
                 // We use a silent check (no global loader overlay)
-                const res = await this.$api.auth.checkSetup().run();
+                const res = await authApi.checkSetup();
                 if (!res.initialized) {
                     console.warn("System not initialized. Redirecting to setup.");
                     window.location.href = '/auth/setup';
@@ -32,9 +34,7 @@ export default () => ({
         this.loading = true;
         
         try {
-            const res = await this.$api.auth
-                .login(this.username, this.password, this.rememberMe)
-                .execute();
+            await authApi.login(this.username, this.password, this.rememberMe);
 
             // Store notification if needed or just redirect
             this.success = true;
@@ -45,7 +45,7 @@ export default () => ({
             }, 500);
 
         } catch (err) {
-            this.error = err.detail?.detail || "Invalid credentials";
+            this.error = err?.message || "Invalid credentials";
             this.password = ''; // clear password on fail
         } finally {
             this.loading = false;
@@ -59,14 +59,12 @@ export default () => ({
 
     async register() {
         return this._wrap(async () => {
-            await this.$api.auth
-                .register(
-                    this.username,
-                    this.password,
-                    this.confirmPassword,
-                    this.displayName
-                )
-                .execute();
+            await authApi.register(
+                this.username,
+                this.password,
+                this.confirmPassword,
+                this.displayName
+            );
 
             this._redirect('/auth/login');
         });
@@ -74,20 +72,18 @@ export default () => ({
 
     async setup() {
         return this._wrap(async () => {
-            await this.$api.auth
-                .setupAdmin(
-                    this.username,
-                    this.password,
-                    this.confirmPassword
-                )
-                .execute();
+            await authApi.setupAdmin(
+                this.username,
+                this.password,
+                this.confirmPassword
+            );
 
             this._redirect('/auth/login');
         });
     },
 
     async logout() {
-        await this.$api.auth.logout().execute();
+        await authApi.logout();
         window.location.href = '/auth/login';
     },
 

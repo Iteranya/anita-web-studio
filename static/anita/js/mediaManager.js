@@ -123,7 +123,7 @@
         // search
         if (M.search.trim()) u += `&search=${encodeURIComponent(M.search.trim())}`;
 
-        const r = await fetch(u);
+        const r = await csrfFetch(u);
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const data = await r.json();
         const items = Array.isArray(data) ? data : (data.files || data.items || []);
@@ -177,7 +177,7 @@
         const fd = new FormData();
         files.forEach(f => fd.append('files', f));
 
-        const r = await fetch('/media/', { method: 'POST', body: fd });
+        const r = await csrfFetch('/media/', { method: 'POST', body: fd });
         if (!r.ok) throw new Error(await r.text().slice(0, 200));
         const result = await r.json();
         const uploaded = result.files || [];
@@ -191,7 +191,7 @@
           // patch metadata
           if (f.id && (title || desc)) {
             try {
-              await fetch(`/media/${f.id}`, {
+              await csrfFetch(`/media/${f.id}`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ friendly_name: title || undefined, description: desc || undefined }),
@@ -232,7 +232,7 @@
     async _saveDetails() {
       if (!M.target || !M.target.id) return;
       try {
-        const r = await fetch(`/media/${M.target.id}`, {
+        const r = await csrfFetch(`/media/${M.target.id}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -254,7 +254,7 @@
       if (!confirm('Hapus permanen "' + (M.target._display || M.target.filename) + '"?')) return;
       try {
         const id = M.target.id || M.target.filename;
-        await fetch(`/media/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        await csrfFetch(`/media/${encodeURIComponent(id)}`, { method: 'DELETE' });
         $('#mm-details-modal')?.classList.add('hidden');
         M.target = null;
         await M.load(M.page);

@@ -2,10 +2,6 @@
 import pytest
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Phase 1A: /auth/{slug} is registered before /auth/check-setup and swallows it (404)",
-)
 def test_check_setup_returns_json(client):
     r = client.get("/auth/check-setup")
     assert r.status_code == 200

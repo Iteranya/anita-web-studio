@@ -21,7 +21,7 @@
       C._setFormDisabled(true);
 
       try {
-        const r = await fetch('/config/');
+        const r = await csrfFetch('/config/');
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const data = await r.json();
 
@@ -31,6 +31,7 @@
         Q('#cfg-temperature').value = data.temperature !== undefined ? data.temperature : 0.7;
         Q('#cfg-system-note').value = data.system_note || '';
         Q('#cfg-theme').value = data.theme || 'default';
+        Q('#cfg-allow-registration').checked = data.allow_registration || false;
 
         // ── PocketBase ──
         Q('#cfg-pb-url').value = data.pb_url || '';
@@ -39,7 +40,7 @@
 
         // ── Midtrans ──
         // ── Midtrans ──
-        Q('#cfg-midtrans-key').value = data.midtrans_server_key || '';
+        Q('#cfg-midtrans-key').value = '';        // never populate (write-only secret)
         Q('#cfg-midtrans-merchant').value = data.midtrans_merchant_id || '';
         Q('#cfg-midtrans-production').checked = data.midtrans_is_production || false;
         Q('#cfg-midtrans-notify').value = data.midtrans_notification_url || '';
@@ -77,6 +78,7 @@
         system_note:   Q('#cfg-system-note').value.trim(),
         theme:         Q('#cfg-theme').value.trim(),
         routes:        [],   // managed elsewhere or keep as-is
+        allow_registration: Q('#cfg-allow-registration').checked,
 
         // ── PocketBase ──
         pb_url:          Q('#cfg-pb-url').value.trim(),
@@ -111,8 +113,12 @@
         delete payload.pb_admin_password;
       }
 
+      if (!payload.midtrans_server_key || !payload.midtrans_server_key.trim()) {
+        delete payload.midtrans_server_key;
+      }
+
       try {
-        const r = await fetch('/config/', {
+        const r = await csrfFetch('/config/', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
@@ -130,8 +136,9 @@
 
         C._toast('success', 'Konfigurasi disimpan~');
 
-        // Clear password fields
+        // Clear secret fields
         Q('#cfg-pb-password').value = '';
+        Q('#cfg-midtrans-key').value = '';
         Q('#cfg-ai-key').value = '';
 
       } catch (e) {

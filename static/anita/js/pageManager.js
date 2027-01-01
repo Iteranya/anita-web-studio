@@ -47,7 +47,7 @@
         if (P.filter === 'markdown') url = '/page/list/markdown';
         else if (P.filter === 'html') url = '/page/list/html';
 
-        const r = await fetch(url);
+        const r = await csrfFetch(url);
         if (!r.ok) throw new Error('HTTP ' + r.status);
         P.pages = await r.json();
         P._render();
@@ -73,7 +73,7 @@
       if (!title) return;
 
       try {
-        const r = await fetch('/page/', {
+        const r = await csrfFetch('/page/', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ title, slug, type }),
@@ -107,7 +107,7 @@
     async _delete() {
       if (!P._target) return;
       try {
-        await fetch('/page/' + encodeURIComponent(P._target.slug), { method: 'DELETE' });
+        await csrfFetch('/page/' + encodeURIComponent(P._target.slug), { method: 'DELETE' });
         Q('#pm-delete-modal')?.classList.add('hidden');
         P._target = null;
         await P.load();

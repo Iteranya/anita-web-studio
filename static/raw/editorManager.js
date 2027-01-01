@@ -1,4 +1,27 @@
 // editorManager.js
+
+async function editorFetch(method, url, body) {
+    const opts = { method, credentials: 'same-origin', headers: { Accept: 'application/json' } };
+    if (body !== undefined) {
+        opts.headers['Content-Type'] = 'application/json';
+        opts.body = JSON.stringify(body);
+    }
+    const doFetch = window.csrfFetch || fetch;
+    const response = await doFetch(url, opts);
+    if (!response.ok) {
+        let detail = 'HTTP ' + response.status;
+        try {
+            const payload = await response.json();
+            if (payload && payload.detail) {
+                detail = typeof payload.detail === 'string' ? payload.detail : detail;
+            }
+        } catch (e) { /* non-JSON error body */ }
+        throw new Error(detail);
+    }
+    if (response.status === 204) return null;
+    return response.json();
+}
+
 export default (slug, initialData = {}) => ({
     slug: slug,
     isProcessing: false,
@@ -103,7 +126,7 @@ export default (slug, initialData = {}) => ({
 
     async fetchAndRender() {
         try {
-            const response = await this.$api.aina.get(this.slug).execute();
+            const response = await editorFetch('GET', '/page/' + encodeURIComponent(this.slug));
             
             // Retrieve from custom.raw_builder.html
             const savedContent = response.custom?.raw_builder?.html;
@@ -131,7 +154,7 @@ export default (slug, initialData = {}) => ({
 
         try {
             // Get current data to preserve other fields if necessary
-            const currentData = await this.$api.aina.get(this.slug).execute();
+            const currentData = await editorFetch('GET', '/page/' + encodeURIComponent(this.slug));
             const rawBuilder = currentData.custom?.raw_builder || {};
 
             const payload = {
@@ -144,7 +167,7 @@ export default (slug, initialData = {}) => ({
             };
             
             // Use the API to update the 'custom' metadata field
-            await this.$api.aina.updateHTML().execute(this.slug, payload);
+            await editorFetch('PUT', '/page/' + encodeURIComponent(this.slug) + '/html', payload);
             
             this.updatePreview();
             this.statusText = 'Saved';
@@ -181,8 +204,8 @@ export default (slug, initialData = {}) => ({
             const productionHtml = this.editor.getValue();
 
             // Direct update of the main HTML body
-            await this.$api.aina.updateHTML().execute(this.slug, { 
-                html: productionHtml 
+            await editorFetch('PUT', '/page/' + encodeURIComponent(this.slug) + '/html', {
+                html: productionHtml,
             });
             
             this.$store.notifications.add({

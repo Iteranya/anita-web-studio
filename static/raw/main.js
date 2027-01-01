@@ -4,10 +4,8 @@ import sort from 'https://cdn.jsdelivr.net/npm/@alpinejs/sort@latest/dist/module
 import ace from 'https://esm.sh/ace-builds@1.32.7/src-min-noconflict/ace';
 
 // 3. Import Your Logic
-import { HikarinApi } from '../hikarin/api/client.js';
 import notificationsStore from '../hikarin/alpine/notifications.js';
 import editorManager from './editorManager.js';
-
 // ==========================================
 // ACE CONFIGURATION & SERVICE
 // ==========================================
@@ -42,11 +40,8 @@ window.AceService = {
 // ALPINE SETUP
 // ==========================================
 
-const hikarinApi = new HikarinApi();
-
 Alpine.plugin(sort);
 
-Alpine.magic('api', () => hikarinApi);
 Alpine.store('notifications', notificationsStore);
 Alpine.store('ainaState', {
     isSaving: false

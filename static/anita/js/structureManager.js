@@ -82,8 +82,8 @@
     async load() {
       try {
         const [pagesRes, rolesRes] = await Promise.all([
-          fetch('/page/list'),
-          fetch('/users/roles').catch(() => null),
+          csrfFetch('/page/list'),
+          csrfFetch('/users/roles').catch(() => null),
         ]);
 
         if (!pagesRes.ok) throw new Error('HTTP ' + pagesRes.status);
@@ -169,7 +169,7 @@
 
       // Save to server
       try {
-        const r = await fetch('/page/' + encodeURIComponent(slug), {
+        const r = await csrfFetch('/page/' + encodeURIComponent(slug), {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(page),
@@ -272,7 +272,7 @@
 
       // Save to server
       try {
-        const r = await fetch('/page/' + encodeURIComponent(slug), {
+        const r = await csrfFetch('/page/' + encodeURIComponent(slug), {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(page),

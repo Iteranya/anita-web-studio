@@ -27,7 +27,7 @@
 
     async load() {
       try {
-        const r = await fetch('/users/');
+        const r = await csrfFetch('/users/');
         if (!r.ok) throw new Error('HTTP ' + r.status);
         U.users = await r.json();
         U._render();
@@ -66,14 +66,14 @@
         let r;
         if (U.targetUser) {
           // Edit existing
-          r = await fetch('/users/' + encodeURIComponent(U.targetUser.username), {
+          r = await csrfFetch('/users/' + encodeURIComponent(U.targetUser.username), {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ display_name: display, role: 'admin' }),
           });
         } else {
           // Create new
-          r = await fetch('/users/', {
+          r = await csrfFetch('/users/', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ username, display_name: display, password, role: 'admin' }),
@@ -112,7 +112,7 @@
       if (!pw || pw.length < 8) return U._toast('error', 'Password minimal 8 karakter');
 
       try {
-        const r = await fetch('/users/' + encodeURIComponent(U.targetUser.username) + '/password', {
+        const r = await csrfFetch('/users/' + encodeURIComponent(U.targetUser.username) + '/password', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ new_password: pw }),
@@ -142,7 +142,7 @@
     async _doDelete() {
       if (!U.targetUser) return;
       try {
-        const r = await fetch('/users/' + encodeURIComponent(U.targetUser.username), { method: 'DELETE' });
+        const r = await csrfFetch('/users/' + encodeURIComponent(U.targetUser.username), { method: 'DELETE' });
         if (!r.ok) {
           const err = await r.text().catch(() => 'Unknown');
           throw new Error(err.slice(0, 200));

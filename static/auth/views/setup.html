@@ -1,75 +1,54 @@
-<div
-    x-data="authManager"
-    x-init="mode='setup'; init()"
-    x-ref="card"
-    class="glass-panel rounded-3xl p-8 sm:p-12 shadow-2xl relative"
->
-
-    <!-- Initial Loader -->
-    <div
-        x-show="loading && !success && !error"
-        class="absolute inset-0 bg-slate-50/90 flex flex-col items-center justify-center rounded-3xl z-20"
-    >
-        <img
-src="/media/anita.jpg"
-class="h-24 w-auto max-w-[6rem] object-contain mx-auto mb-4
-        rounded-full border-4 border-white shadow-lg"
-/>
-        <p class="font-bold text-slate-500 animate-pulse">Initializing System…</p>
-    </div>
+<div class="glass-panel rounded-3xl p-8 sm:p-12 shadow-2xl relative" data-auth-view="setup">
 
     <!-- Header -->
     <div class="text-center mb-8">
         <img
-src="/media/anita.jpg"
-class="h-24 w-auto max-w-[6rem] object-contain mx-auto mb-4
-        rounded-full border-4 border-white shadow-lg"
-/>
+            src="/media/anita.jpg"
+            class="h-24 w-auto max-w-[6rem] object-contain mx-auto mb-4 rounded-full border-4 border-white shadow-lg"
+        >
         <h1 class="text-3xl font-extrabold">Welcome to Anita CMS</h1>
         <p class="text-slate-500 mt-2">
             Create your <span class="text-anita-600 font-bold">Admin Account</span>
         </p>
     </div>
 
-    <!-- Alert -->
-    <div
-        x-show="error || success"
-        x-transition
-        class="mb-6 p-4 rounded-xl border flex gap-3"
-        :class="error
-            ? 'bg-red-50 border-red-100 text-red-600'
-            : 'bg-green-50 border-green-100 text-green-600'"
-    >
-        <i class="fas mt-0.5"
-            :class="error ? 'fa-exclamation-triangle' : 'fa-check-circle'"></i>
+    <!-- Error Alert -->
+    <div id="auth-error" class="hidden mb-6 p-4 rounded-xl border flex gap-3 bg-red-50 border-red-100 text-red-600">
+        <i class="fas fa-exclamation-triangle mt-0.5"></i>
         <div class="text-sm">
-            <span class="font-bold block"
-                    x-text="error ? 'Installation Failed' : 'Setup Complete'"></span>
-            <span
-                x-text="error || 'Admin account created. Redirecting to login…'">
-            </span>
+            <span class="font-bold block">Installation Failed</span>
+            <span id="auth-error-text"></span>
         </div>
     </div>
 
-    <!-- Collection -->
-    <form
-        @submit.prevent="setup"
-        class="space-y-6"
-        :class="{ 'opacity-70 pointer-events-none': loading }"
-    >
+    <!-- Success Alert -->
+    <div id="auth-success" class="hidden mb-6 p-4 rounded-xl border flex gap-3 bg-green-50 border-green-100 text-green-600">
+        <i class="fas fa-check-circle mt-0.5"></i>
+        <div class="text-sm">
+            <span class="font-bold block">Setup Complete</span>
+            <span>Admin account created. Redirecting to login…</span>
+        </div>
+    </div>
+
+    <!-- Form -->
+    <form id="auth-form" class="space-y-6">
 
         <input
             type="text"
+            name="username"
+            id="username"
             placeholder="Admin Username"
-            x-model="username"
+            autocomplete="username"
             required
             class="w-full px-4 py-3 rounded-xl border font-bold"
         >
 
         <input
             type="password"
+            name="password"
+            id="password"
             placeholder="Master Password (min 8 chars)"
-            x-model="password"
+            autocomplete="new-password"
             minlength="8"
             required
             class="w-full px-4 py-3 rounded-xl border"
@@ -77,8 +56,10 @@ class="h-24 w-auto max-w-[6rem] object-contain mx-auto mb-4
 
         <input
             type="password"
+            name="confirm_password"
+            id="confirm_password"
             placeholder="Confirm Password"
-            x-model="confirmPassword"
+            autocomplete="new-password"
             minlength="8"
             required
             class="w-full px-4 py-3 rounded-xl border"
@@ -91,30 +72,12 @@ class="h-24 w-auto max-w-[6rem] object-contain mx-auto mb-4
 
         <button
             type="submit"
-            :disabled="loading"
-            class="w-full bg-gradient-to-r from-anita-600 to-anita-500 text-white font-bold py-4 rounded-xl flex justify-center gap-2 text-lg"
-            :class="success && 'bg-green-500'"
+            id="auth-submit"
+            class="w-full bg-gradient-to-r from-anita-600 to-anita-500 text-white font-bold py-4 rounded-xl flex justify-center gap-2 text-lg disabled:opacity-70 disabled:cursor-not-allowed"
         >
-            <template x-if="!loading && !success">
-                <span class="flex gap-2">
-                    <i class="fas fa-rocket"></i>
-                    Complete Setup
-                </span>
-            </template>
-
-            <template x-if="loading">
-                <span class="flex gap-2">
-                    <i class="fas fa-circle-notch fa-spin"></i>
-                    Configuring System…
-                </span>
-            </template>
-
-            <template x-if="success">
-                <span class="flex gap-2">
-                    <i class="fas fa-check"></i>
-                    Success
-                </span>
-            </template>
+            <span data-idle class="flex gap-2"><i class="fas fa-rocket"></i> Complete Setup</span>
+            <span data-busy class="hidden flex gap-2"><i class="fas fa-circle-notch fa-spin"></i> Configuring System…</span>
         </button>
+
     </form>
 </div>

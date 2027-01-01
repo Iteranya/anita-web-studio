@@ -36,13 +36,7 @@ def render_template(file_path: str):
 
 # --- ROUTES ---
 
-@router.get("/editor/raw/{slug}")
-async def legacy_raw_editor_redirect(slug: str):
-    """Legacy URL: /editor/raw/{slug} was named for the old raw-vs-Aina split. Kept as a redirect."""
-    return RedirectResponse(url=f"/editor/{slug}", status_code=301)
-
-
-@router.get("/editor/{slug}", response_class=HTMLResponse)
+@router.get("/anita/editor/{slug}", response_class=HTMLResponse)
 async def raw_editor_view(
     slug: str,
     request: Request,
@@ -64,3 +58,16 @@ async def raw_editor_view(
     response = render_template(RAW_INDEX_PATH)
     issue_csrf_cookie(request, response)
     return response
+
+
+# --- LEGACY REDIRECTS (old /editor/* → /anita/editor/*) ---
+
+@router.get("/editor/{slug}")
+async def legacy_editor_redirect(slug: str):
+    return RedirectResponse(url=f"/anita/editor/{slug}", status_code=301)
+
+
+@router.get("/editor/raw/{slug}")
+async def legacy_raw_editor_redirect(slug: str):
+    """Legacy URL from the old raw-vs-Aina split."""
+    return RedirectResponse(url=f"/anita/editor/{slug}", status_code=301)

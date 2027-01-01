@@ -31,7 +31,7 @@ from services.pocketbase import (
 from src.audit import logger
 from src.dependencies import pb_access, require_admin
 
-router = APIRouter(prefix="/pb", tags=["PocketBase"])
+router = APIRouter(prefix="/api/pb", tags=["PocketBase Management"])
 data_router = APIRouter(prefix="/api/pb", tags=["PocketBase Data"])
 public_router = APIRouter(tags=["PocketBase Public"])
 

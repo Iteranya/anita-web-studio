@@ -19,7 +19,7 @@ site. Everything about the editing surface is yours.
 | Pages | SQLite (`anita.db`) | HTML pages at `/{slug}` / `/{main}/{slug}`; CSS/JS asset pages at `/css/{slug}` / `/js/{slug}` |
 | Data & media | **PocketBase** | managed (Anita runs a local binary) or external (your own instance) |
 | Permissions | RBAC + label-based ABAC | roles → `page:*`, `html:*`, `media:*`, `pb:*` …; pages carry labels (`any:read`, `sys:head`, `main:<group>`, `<role>:<verb>`) |
-| Studio UI | Vanilla JS + hand-written CSS (no framework/build step) | served from `/anita/*`, `auth` and `/editor/{slug}` |
+| Studio UI | Vanilla JS + hand-written CSS (no framework/build step) | served from `/anita/*`, `/anita/auth/*` and `/anita/editor/{slug}` |
 | Static assets | self-hosted | Tailwind compiled to one CSS file, Nunito + Font Awesome fonts, Alpine/HTMX/Ace vendored under `static/vendor/` — the Studio shells make **zero network requests** |
 
 Markdown/blog/Aina/Asta/Hikarin were detached and removed in v2. Data shapes and
@@ -28,7 +28,7 @@ media live in PocketBase; pages are HTML only.
 ## Documentation
 
 - [`docs/code-assets.md`](docs/code-assets.md) — CSS / JS asset pages, `/css/{slug}` & `/js/{slug}`
-- **Agent guide** — `GET /agent` (markdown) and `GET /agent.json` for AI agents building a site through the API
+- **Agent guide** — `GET /api/agent` (markdown) and `GET /api/agent.json` for AI agents building a site through the API
 - [`docs/permissions.md`](docs/permissions.md) — permission registry, label grammar, policy layer
 - [`docs/pocketbase.md`](docs/pocketbase.md) — managed vs external mode, data API, media, security
 - [`docs/TEMPLATE_CLEANUP.md`](docs/TEMPLATE_CLEANUP.md) — what still needs trimming from the starter template

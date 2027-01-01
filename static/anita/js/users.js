@@ -7,7 +7,7 @@ const U = { users: [], roles: [], perms: [], targetUser: null, targetRole: null 
 
 async function loadUsers() {
   try {
-    const data = await api.get('/users/');
+    const data = await api.get('/api/users/');
     U.users = Array.isArray(data) ? data : [];
   } catch (e) {
     U.users = [];
@@ -19,8 +19,8 @@ async function loadUsers() {
 async function loadRoles() {
   try {
     const [roles, perms] = await Promise.all([
-      api.get('/users/roles'),
-      api.get('/users/permissions'),
+      api.get('/api/users/roles'),
+      api.get('/api/users/permissions'),
     ]);
     U.roles = Array.isArray(roles) ? roles : [];
     U.perms = Array.isArray(perms?.items) ? perms.items : [];
@@ -93,9 +93,9 @@ async function saveUser(e) {
   btn.disabled = true;
   try {
     if (isEdit) {
-      await api.put('/users/' + encodeURIComponent(username), { display_name, role });
+      await api.put('/api/users/' + encodeURIComponent(username), { display_name, role });
     } else {
-      await api.post('/users/', { username, display_name, role, password });
+      await api.post('/api/users/', { username, display_name, role, password });
     }
     modal.close('um-user-modal');
     toast.success(isEdit ? 'User updated' : 'User created');
@@ -112,7 +112,7 @@ async function savePassword() {
   const pw = $('#um-pw-new').value;
   if (!pw || pw.length < 8) return toast.error('Password must be at least 8 characters');
   try {
-    await api.put('/users/' + encodeURIComponent(U.targetUser.username) + '/password', { new_password: pw });
+    await api.put('/api/users/' + encodeURIComponent(U.targetUser.username) + '/password', { new_password: pw });
     modal.close('um-password-modal');
     toast.success('Password updated');
   } catch (e) {
@@ -129,7 +129,7 @@ async function deleteUser(user) {
   });
   if (!ok) return;
   try {
-    await api.del('/users/' + encodeURIComponent(user.username));
+    await api.del('/api/users/' + encodeURIComponent(user.username));
     toast.success('User deleted');
     await loadUsers();
   } catch (e) {
@@ -235,7 +235,7 @@ async function saveRole(e) {
   const btn = $('#um-save-role');
   btn.disabled = true;
   try {
-    await api.post('/users/roles', { role_name, permissions });
+    await api.post('/api/users/roles', { role_name, permissions });
     modal.close('um-role-modal');
     toast.success('Role saved');
     await loadRoles();
@@ -256,7 +256,7 @@ async function deleteRole(role) {
   });
   if (!ok) return;
   try {
-    await api.del('/users/roles/' + encodeURIComponent(role.role_name));
+    await api.del('/api/users/roles/' + encodeURIComponent(role.role_name));
     toast.success('Role deleted');
     await loadRoles();
   } catch (e) {

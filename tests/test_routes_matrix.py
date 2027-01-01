@@ -65,7 +65,7 @@ GET_EXPECTED = {
 def test_get_page_matrix(client, db_session, actor, slug):
     _setup(db_session)
     _login(client, actor)
-    assert client.get(f"/page/{slug}").status_code == GET_EXPECTED[slug][actor]
+    assert client.get(f"/api/pages/{slug}").status_code == GET_EXPECTED[slug][actor]
 
 
 # ------------------------------------------------------------------
@@ -85,7 +85,7 @@ LIST_EXPECTED = {
 def test_list_pages_matrix(client, db_session, actor):
     _setup(db_session)
     _login(client, actor)
-    slugs = {p["slug"] for p in client.get("/page/list").json()}
+    slugs = {p["slug"] for p in client.get("/api/pages/list").json()}
     assert slugs == LIST_EXPECTED[actor]
 
 
@@ -132,7 +132,7 @@ PUT_EXPECTED = {
 def test_update_page_matrix(client, db_session, actor, slug):
     _setup(db_session)
     _login(client, actor)
-    r = client.put(f"/page/{slug}", json={"title": "Updated"})
+    r = client.put(f"/api/pages/{slug}", json={"title": "Updated"})
     assert r.status_code == PUT_EXPECTED[actor], (slug, r.status_code, r.text)
 
 
@@ -164,5 +164,5 @@ DELETE_EXPECTED = {
 def test_delete_page_matrix(client, db_session, actor, slug):
     _setup(db_session)
     _login(client, actor)
-    r = client.delete(f"/page/{slug}")
+    r = client.delete(f"/api/pages/{slug}")
     assert r.status_code == DELETE_EXPECTED[slug][actor], (slug, r.status_code, r.text)

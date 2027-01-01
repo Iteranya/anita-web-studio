@@ -72,7 +72,7 @@ async def admin_page(
 ):
     # Auth gate
     if not user:
-        return RedirectResponse(url="/auth", status_code=302)
+        return RedirectResponse(url="/anita/auth", status_code=302)
 
     # A view is valid iff its partial exists (slug charset blocks path traversal).
     if not VIEW_SLUG_RE.match(slug):
@@ -94,7 +94,7 @@ def serve_any_post(
     user: Optional[CurrentUser] = Depends(dep.optional_user),
 ):
     if not user:
-        return RedirectResponse(url="/auth", status_code=302)
+        return RedirectResponse(url="/anita/auth", status_code=302)
 
     page = page_service.get_page_by_slug(slug)
 

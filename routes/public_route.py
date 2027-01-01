@@ -2,7 +2,6 @@ import hashlib
 from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import FileResponse, HTMLResponse
-from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
 from data.database import get_db
@@ -63,21 +62,6 @@ def api_get_any_page(main:str, slug: str, page_service: PageService = Depends(ge
 async def get_favicon():
     return FileResponse("static/assets/favicon.ico", media_type="image/x-icon")
 
-
-@router.get("/quiz", response_class=HTMLResponse)
-def serve_quiz_page(request: Request):
-    """Serves quiz page with PocketBase URL injected from CMS config."""
-    service = ConfigService(next(get_db()))
-    pb_url = service.get_setting_value("pb_url") or "http://localhost:8090"
-    templates = Jinja2Templates(directory="static/competition")
-    return templates.TemplateResponse(
-        "index.html",
-        {"request": request, "api_base": pb_url}
-    )
-
-# ==========================================
-# 🚀 DYNAMIC ROUTES
-# ==========================================
 
 def _serve_html_page(page) -> HTMLResponse:
     """Public serving is HTML-only (Markdown/blog was detached in Phase 1B)."""

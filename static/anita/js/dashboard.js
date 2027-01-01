@@ -41,7 +41,7 @@ function renderRecent(pages) {
         `<td class="title-cell">${esc(p.title || '(untitled)')}<span class="sub">${esc(publicUrl(p))}</span></td>` +
         `<td>${typeBadge(p.type)}</td>` +
         `<td>${esc(fmtDate(p.updated))}</td>` +
-        `<td class="right"><span class="actions"><a class="btn-link" href="/editor/${encodeURIComponent(p.slug)}">Edit</a></span></td>` +
+        `<td class="right"><span class="actions"><a class="btn-link" href="/anita/editor/${encodeURIComponent(p.slug)}">Edit</a></span></td>` +
       `</tr>`
     ).join('') +
     `</tbody></table></div>`;
@@ -90,9 +90,9 @@ function renderPb(s) {
 
 export async function init() {
   const [pagesRes, mediaRes, pbRes] = await Promise.allSettled([
-    api.get('/page/list'),
-    api.get('/media/'),
-    api.get('/pb/status'),
+    api.get('/api/pages/list'),
+    api.get('/api/media/'),
+    api.get('/api/pb/status'),
   ]);
 
   if (pagesRes.status === 'fulfilled') {

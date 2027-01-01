@@ -61,7 +61,7 @@ async function load() {
   const [meta, cols, status] = await Promise.allSettled([
     api.get('/api/pb/meta'),
     api.get('/api/pb/collections'),
-    api.get('/pb/status'),
+    api.get('/api/pb/status'),
   ]);
 
   if (meta.status === 'fulfilled') C.meta = meta.value;

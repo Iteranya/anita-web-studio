@@ -111,7 +111,7 @@ function render() {
 
 async function load() {
   try {
-    const pages = await api.get('/page/list');
+    const pages = await api.get('/api/pages/list');
     S.pages = Array.isArray(pages) ? pages : [];
     buildTree();
   } catch (e) {
@@ -123,7 +123,7 @@ async function load() {
 }
 
 async function savePage(page) {
-  await api.put('/page/' + encodeURIComponent(page.slug), page);
+  await api.put('/api/pages/' + encodeURIComponent(page.slug), page);
 }
 
 async function toggleLabel(slug, label) {

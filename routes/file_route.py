@@ -15,7 +15,8 @@ from services.users import UserService
 from src.audit import logger
 from src.dependencies import file_create, file_delete, optional_user
 
-router = APIRouter(prefix="/file", tags=["File"])
+router = APIRouter(prefix="/api/files", tags=["Files"])
+public_router = APIRouter(prefix="/file", tags=["File Public"])
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 FILE_DIR = BASE_DIR / "uploads" / "file"
@@ -55,7 +56,7 @@ def _resolve_file(filename: str) -> Path:
     return path
 
 
-@router.get("/{filename}", response_class=FileResponse)
+@public_router.get("/{filename}", response_class=FileResponse)
 async def get_file(
     filename: str,
     user_service: UserService = Depends(get_user_service),

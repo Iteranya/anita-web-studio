@@ -82,7 +82,7 @@ function render() {
 
 async function load() {
   try {
-    const data = await api.get('/media/');
+    const data = await api.get('/api/media/');
     const items = Array.isArray(data) ? data : (data?.files || data?.items || []);
     M.files = items.map(item => {
       const display = item.friendly_name || item.original_name || String(item.filename || '').split('.')[0] || '?';
@@ -137,7 +137,7 @@ async function doUpload() {
   try {
     const fd = new FormData();
     files.forEach(f => fd.append('files', f));
-    const result = await api.upload('/media/', fd);
+    const result = await api.upload('/api/media/', fd);
     const reports = result?.files || [];
     const title = $('#mm-upload-title').value.trim();
     const desc = $('#mm-upload-desc').value.trim();
@@ -151,7 +151,7 @@ async function doUpload() {
         const body = {};
         if (title) body.friendly_name = title;
         if (desc) body.description = desc;
-        try { await api.patch('/media/' + encodeURIComponent(rep.record_id), body); } catch { /* metadata is best-effort */ }
+        try { await api.patch('/api/media/' + encodeURIComponent(rep.record_id), body); } catch { /* metadata is best-effort */ }
       }
     }
 
@@ -188,7 +188,7 @@ function openDetails(file) {
 async function saveDetails() {
   if (!M.target?.id) return;
   try {
-    await api.patch('/media/' + encodeURIComponent(M.target.id), {
+    await api.patch('/api/media/' + encodeURIComponent(M.target.id), {
       friendly_name: $('#mm-detail-title').value.trim(),
       description: $('#mm-detail-desc').value.trim(),
     });
@@ -212,7 +212,7 @@ async function deleteTarget() {
   if (!ok) return;
   try {
     const id = M.target.id || M.target.filename;
-    await api.del('/media/' + encodeURIComponent(id));
+    await api.del('/api/media/' + encodeURIComponent(id));
     modal.close('mm-details-modal');
     M.target = null;
     toast.success('File deleted');

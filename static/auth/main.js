@@ -46,7 +46,7 @@ function bindSetup(form) {
             );
             showSuccess();
             setBusy(true);
-            setTimeout(() => { window.location.href = '/auth/login'; }, 700);
+            setTimeout(() => { window.location.href = '/anita/auth/login'; }, 700);
             return;
         } catch (err) {
             showError(err?.message || 'Setup failed');
@@ -90,7 +90,7 @@ function bindRegister(form) {
             );
             showSuccess();
             setBusy(true);
-            setTimeout(() => { window.location.href = '/auth/login'; }, 700);
+            setTimeout(() => { window.location.href = '/anita/auth/login'; }, 700);
             return;
         } catch (err) {
             showError(err?.message || 'Registration failed');
@@ -113,9 +113,9 @@ async function boot() {
     try {
         const res = await authApi.checkSetup();
         if (view === 'setup' && res.initialized) {
-            window.location.replace('/auth/login');
+            window.location.replace('/anita/auth/login');
         } else if (view !== 'setup' && !res.initialized) {
-            window.location.replace('/auth/setup');
+            window.location.replace('/anita/auth/setup');
         }
     } catch (err) {
         console.error('Setup check failed', err);

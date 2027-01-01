@@ -10,7 +10,7 @@ AUTH = REPO / "static" / "auth"
 
 
 def test_auth_setup_page_is_server_rendered_full_page(client):
-    r = client.get("/auth/setup", follow_redirects=False)
+    r = client.get("/anita/auth/setup", follow_redirects=False)
     assert r.status_code == 200
     html = r.text
     # the view partial is injected server-side into the shell
@@ -27,7 +27,7 @@ def test_auth_setup_page_is_server_rendered_full_page(client):
 
 def test_auth_login_page_is_server_rendered_full_page(client, db_session):
     add_admin(db_session, "admin1")
-    r = client.get("/auth/login", follow_redirects=False)
+    r = client.get("/anita/auth/login", follow_redirects=False)
     assert r.status_code == 200
     html = r.text
     assert 'data-auth-view="login"' in html
@@ -37,7 +37,7 @@ def test_auth_login_page_is_server_rendered_full_page(client, db_session):
 
 
 def test_auth_register_page_is_server_rendered_full_page(client):
-    r = client.get("/auth/register", follow_redirects=False)
+    r = client.get("/anita/auth/register", follow_redirects=False)
     assert r.status_code == 200
     html = r.text
     assert 'data-auth-view="register"' in html
@@ -45,7 +45,7 @@ def test_auth_register_page_is_server_rendered_full_page(client):
 
 
 def test_auth_unknown_slug_404(client):
-    assert client.get("/auth/whatever").status_code == 404
+    assert client.get("/anita/auth/whatever").status_code == 404
 
 
 def test_redirect_chain_from_admin_when_logged_out(client):
@@ -53,16 +53,25 @@ def test_redirect_chain_from_admin_when_logged_out(client):
     assert r.status_code in (302, 307)
     assert r.headers["location"] == "/anita/dashboard"
     r = client.get("/anita/dashboard", follow_redirects=False)
-    assert r.status_code == 302 and r.headers["location"] == "/auth"
-    r = client.get("/auth", follow_redirects=False)
-    assert r.status_code in (302, 307) and r.headers["location"] == "/auth/setup"
+    assert r.status_code == 302 and r.headers["location"] == "/anita/auth"
+    r = client.get("/anita/auth", follow_redirects=False)
+    assert r.status_code in (302, 307) and r.headers["location"] == "/anita/auth/setup"
 
 
 def test_redirect_chain_after_init(client, db_session):
     add_admin(db_session, "admin1")
-    r = client.get("/auth", follow_redirects=False)
-    assert r.status_code in (302, 307) and r.headers["location"] == "/auth/login"
+    r = client.get("/anita/auth", follow_redirects=False)
+    assert r.status_code in (302, 307) and r.headers["location"] == "/anita/auth/login"
 
+
+
+def test_legacy_auth_paths_redirect_to_anita(client):
+    r = client.get("/auth", follow_redirects=False)
+    assert r.status_code == 301 and r.headers["location"] == "/anita/auth"
+    for slug in ("login", "setup", "register"):
+        r = client.get(f"/auth/{slug}", follow_redirects=False)
+        assert r.status_code == 301 and r.headers["location"] == f"/anita/auth/{slug}"
+    assert client.get("/auth/whatever").status_code == 404
 
 def test_auth_tree_is_plain_html_and_vanilla_js():
     """No HTMX, no Alpine, no component framework anywhere in the auth tree."""
@@ -98,19 +107,19 @@ def test_first_run_setup_works_on_fresh_db_without_roles(client, db_session):
     assert {"admin", "editor", "viewer"} <= roles
 
     tok = client.cookies.get("csrftoken")
-    r = client.post("/auth/setup", data={
+    r = client.post("/anita/auth/setup", data={
         "username": "root", "password": "s3curepass!", "confirm_password": "s3curepass!",
     }, headers={"X-CSRFToken": tok})
     assert r.status_code == 200, r.text
     assert r.json()["status"] == "success"
-    assert client.get("/auth/check-setup").json()["initialized"] is True
+    assert client.get("/anita/auth/check-setup").json()["initialized"] is True
 
 
 def test_setup_endpoint_seeds_roles_by_itself(client, db_session):
     """Even without startup seeding, /auth/setup must not fail on a missing admin role."""
     tok = client.cookies.get("csrftoken")
-    r = client.post("/auth/setup", data={
+    r = client.post("/anita/auth/setup", data={
         "username": "root", "password": "s3curepass!", "confirm_password": "s3curepass!",
     }, headers={"X-CSRFToken": tok})
     assert r.status_code == 200, r.text
-    assert client.get("/auth/check-setup").json()["initialized"] is True
+    assert client.get("/anita/auth/check-setup").json()["initialized"] is True

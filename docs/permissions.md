@@ -48,7 +48,7 @@ Invalid labels are rejected with **400** on save.
 
 ## Page evaluation rules
 
-`GET /page/{slug}` (and `/anita/preview/{slug}`) are readable when:
+`GET /api/pages/{slug}` (and `/anita/preview/{slug}`) are readable when:
 1. the page has `any:read`, or
 2. the user has `*` / `page:read`, or
 3. the page has `{user.role}:read`, or

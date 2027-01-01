@@ -196,6 +196,8 @@ app.mount("/uploads", StaticFiles(directory=BASE_DIR / "uploads"), name="uploads
 # --- API Router Organization ---
 api_router = APIRouter(dependencies=[Depends(csrf_protect_dependency)])
 
+# Auth goes before admin so /anita/auth beats the /anita/{slug} view catch-all.
+api_router.include_router(auth_route.router, tags=["Authentication"])
 api_router.include_router(admin_route.router, tags=["Admin"])
 api_router.include_router(editor_route.router, tags=["Editor"])
 api_router.include_router(config_route.router, tags=["Config"])
@@ -203,10 +205,11 @@ api_router.include_router(pb_route.router, tags=["PocketBase"])
 api_router.include_router(pb_route.data_router, tags=["PocketBase Data"])
 api_router.include_router(collections_route.router, tags=["PocketBase Schema"])
 api_router.include_router(media_route.router, tags=["Media"])
+api_router.include_router(media_route.public_router, tags=["Media Public"])
 api_router.include_router(file_route.router, tags=["Files"])
-api_router.include_router(roles_route.router, tags=["Roles"])
-api_router.include_router(pages_route.router, tags=["Pages"]) 
-api_router.include_router(auth_route.router, tags=["Authentication"]) 
+api_router.include_router(file_route.public_router, tags=["File Public"])
+api_router.include_router(roles_route.router, tags=["Users & Roles"])
+api_router.include_router(pages_route.router, tags=["Pages"])
 api_router.include_router(agent_route.router, tags=["Agent"])
 api_router.include_router(public_route.router, tags=["Public"])
 

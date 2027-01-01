@@ -13,10 +13,7 @@ from data import crud, schemas, models
 # Legacy words and 2-segment-only prefixes (admin, login, auth, editor, config,
 # quiz) are NOT reserved — a page may be named those; just note /auth, /config
 # and /quiz themselves are single-segment routes and win over the page catch-all.
-RESERVED_SLUGS = frozenset({
-    "api", "static", "blog", "anita", "media", "file",
-    "page", "pb", "pb-public", "users", "agent", "css", "js",
-})
+RESERVED_SLUGS = frozenset({"api", "anita", "static"})
 
 
 class PageService:

@@ -56,14 +56,14 @@ def render_auth_page(slug: str):
 
 # --- VIEWS ---
 
-@router.get("/auth")
+@router.get("/anita/auth")
 async def serve_auth_page(user_service: UserService = Depends(get_user_service)):
     if not is_system_initialized(user_service):
-        return RedirectResponse(url="/auth/setup", status_code=status.HTTP_302_FOUND)
+        return RedirectResponse(url="/anita/auth/setup", status_code=status.HTTP_302_FOUND)
     
-    return RedirectResponse("/auth/login")
+    return RedirectResponse("/anita/auth/login")
 
-@router.get("/auth/check-setup")
+@router.get("/anita/auth/check-setup")
 async def check_setup(user_service: UserService = Depends(get_user_service)):
     """
     Client-side helper to check if the app needs to run the setup flow.
@@ -73,7 +73,7 @@ async def check_setup(user_service: UserService = Depends(get_user_service)):
         "initialized": is_system_initialized(user_service)
     }
 
-@router.get("/auth/{slug}", response_class=HTMLResponse)
+@router.get("/anita/auth/{slug}", response_class=HTMLResponse)
 async def auth_router(slug: str, request: Request):
     if slug not in SPA_VIEWS:
         raise HTTPException(status_code=404, detail="Page not found")
@@ -83,9 +83,23 @@ async def auth_router(slug: str, request: Request):
     return response
 
 
+# --- LEGACY REDIRECTS (old /auth/* → /anita/auth/*, GET pages only) ---
+
+@router.get("/auth")
+async def legacy_auth_root():
+    return RedirectResponse(url="/anita/auth", status_code=301)
+
+
+@router.get("/auth/{slug}")
+async def legacy_auth_view(slug: str):
+    if slug in SPA_VIEWS:
+        return RedirectResponse(url=f"/anita/auth/{slug}", status_code=301)
+    raise HTTPException(status_code=404, detail="Page not found")
+
+
 # --- ROUTES ---
 
-@router.post("/auth/login")
+@router.post("/anita/auth/login")
 async def login_for_access_token(
     request: Request,
     response: Response,
@@ -148,13 +162,13 @@ async def login_for_access_token(
     
     return {"status": "success", "role": user.role}
 
-@router.post("/auth/logout")
+@router.post("/anita/auth/logout")
 async def logout(response: Response):
     response.delete_cookie("access_token")
     return {"status": "success"}
 
 
-@router.post("/auth/setup")
+@router.post("/anita/auth/setup")
 async def setup_admin_account(
     username: str = Form(...),
     password: str = Form(...),
@@ -206,7 +220,7 @@ async def setup_admin_account(
 
 
 
-@router.post("/auth/register", status_code=status.HTTP_201_CREATED)
+@router.post("/anita/auth/register", status_code=status.HTTP_201_CREATED)
 async def register_user(
     username: str = Form(...),
     password: str = Form(...),

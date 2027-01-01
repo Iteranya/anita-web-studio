@@ -9,7 +9,7 @@ from data.database import get_db
 from services.config import ConfigService
 from src.dependencies import config_read, config_update
 
-router = APIRouter(prefix="/config", tags=["Config"])
+router = APIRouter(prefix="/api/config", tags=["Config"])
 
 # Write-only fields: never returned to the browser, never overwritten by mask/empty
 SECRET_FIELDS = ("pb_admin_password", "midtrans_server_key", "ai_key")

@@ -65,7 +65,7 @@ def client(db_session):
 
     app.dependency_overrides[get_db] = override_get_db
     with CSRFTestClient(app) as c:
-        c.get("/auth/login")  # primes the csrftoken cookie
+        c.get("/anita/auth/login")  # primes the csrftoken cookie
         yield c
     app.dependency_overrides.clear()
 

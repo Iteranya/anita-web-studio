@@ -34,27 +34,27 @@ async function request(method, url, body) {
 
 export const authApi = {
   checkSetup() {
-    return request('GET', '/auth/check-setup');
+    return request('GET', '/anita/auth/check-setup');
   },
   login(username, password, rememberMe = false) {
-    return request('POST', '/auth/login', form({
+    return request('POST', '/anita/auth/login', form({
       username,
       password,
       remember_me: String(rememberMe),
     }));
   },
   logout() {
-    return request('POST', '/auth/logout');
+    return request('POST', '/anita/auth/logout');
   },
   setupAdmin(username, password, confirmPassword) {
-    return request('POST', '/auth/setup', form({
+    return request('POST', '/anita/auth/setup', form({
       username,
       password,
       confirm_password: confirmPassword,
     }));
   },
   register(username, password, confirmPassword, displayName = null) {
-    return request('POST', '/auth/register', form({
+    return request('POST', '/anita/auth/register', form({
       username,
       password,
       confirm_password: confirmPassword,

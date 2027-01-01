@@ -33,14 +33,14 @@ Usage from an HTML page:
 
 - Create pages with type CSS / JS in **Studio → Pages** (type selector in the
   create modal; filter chips `All | HTML | CSS | JS`).
-- The raw editor (`/editor/{slug}`) picks the Ace mode from the page type
+- The raw editor (`/anita/editor/{slug}`) picks the Ace mode from the page type
   (`html` / `css` / `javascript`), hides the preview pane for assets, and saves
-  via `PUT /page/{slug}/source`. Drafts still live in `custom.raw_builder.html`;
+  via `PUT /api/pages/{slug}/source`. Drafts still live in `custom.raw_builder.html`;
   for asset pages the editor falls back to the deployed body if there is no
   draft.
-- Deploy (`PUT /page/{slug}/source`) writes the `html` column — the body column
+- Deploy (`PUT /api/pages/{slug}/source`) writes the `html` column — the body column
   is shared by all page types.
-- `PUT /page/{slug}/html` remains as a legacy alias for `/source`.
+- `PUT /api/pages/{slug}/html` remains as a legacy alias for `/source`.
 
 ## Permissions
 
@@ -55,9 +55,9 @@ new permissions explicitly.
 
 ## Related endpoints
 
-- `GET /page/list/{type}` — list pages of one type (`html`, `css`, `js`; other
+- `GET /api/pages/list/{type}` — list pages of one type (`html`, `css`, `js`; other
   values return 404).
-- `GET /page/{slug}` — page metadata (includes `type` and body).
+- `GET /api/pages/{slug}` — page metadata (includes `type` and body).
 
 ## Offline-friendly libraries
 

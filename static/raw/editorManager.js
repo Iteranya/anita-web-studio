@@ -105,7 +105,7 @@ export default (slug, initialData = {}) => ({
     async init() {
         let page = null;
         try {
-            page = await editorFetch('GET', '/page/' + encodeURIComponent(this.slug));
+            page = await editorFetch('GET', '/api/pages/' + encodeURIComponent(this.slug));
         } catch (error) {
             console.error('Page load failed:', error);
             this.$store.notifications.error('Failed to load page', error.message || String(error));
@@ -171,10 +171,10 @@ export default (slug, initialData = {}) => ({
         const content = this.editor.getValue();
 
         try {
-            const current = await editorFetch('GET', '/page/' + encodeURIComponent(this.slug));
+            const current = await editorFetch('GET', '/api/pages/' + encodeURIComponent(this.slug));
             const rawBuilder = current.custom?.raw_builder || {};
 
-            await editorFetch('PUT', '/page/' + encodeURIComponent(this.slug) + '/source', {
+            await editorFetch('PUT', '/api/pages/' + encodeURIComponent(this.slug) + '/source', {
                 custom: {
                     raw_builder: {
                         ...rawBuilder,
@@ -214,12 +214,12 @@ export default (slug, initialData = {}) => ({
 
         try {
             const content = this.editor.getValue();
-            const current = await editorFetch('GET', '/page/' + encodeURIComponent(this.slug));
+            const current = await editorFetch('GET', '/api/pages/' + encodeURIComponent(this.slug));
             const custom = { ...(current.custom || {}) };
             delete custom.raw_builder; // the deployed body is the source of truth now
 
-            await editorFetch('PUT', '/page/' + encodeURIComponent(this.slug) + '/source', { html: content });
-            await editorFetch('PUT', '/page/' + encodeURIComponent(this.slug) + '/source', { custom });
+            await editorFetch('PUT', '/api/pages/' + encodeURIComponent(this.slug) + '/source', { html: content });
+            await editorFetch('PUT', '/api/pages/' + encodeURIComponent(this.slug) + '/source', { custom });
 
             this.dirty = false;
             this.statusText = 'Deployed';

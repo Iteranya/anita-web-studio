@@ -21,7 +21,7 @@ def get_page_service(db: Session = Depends(get_db)) -> PageService:
 def get_user_service(db: Session = Depends(get_db)) -> UserService:
     return UserService(db)
 
-router = APIRouter(prefix="/page", tags=["Pages"])
+router = APIRouter(prefix="/api/pages", tags=["Pages"])
 
 # --- Helper Logic ---
 

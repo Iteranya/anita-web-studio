@@ -18,7 +18,7 @@ def test_editor_page_served_for_each_page_type(client, db_session):
     _admin(client, db_session)
     for slug, ptype in (("e-html", "html"), ("e-css", "css"), ("e-js", "js")):
         add_page(db_session, slug, type=ptype, html="x", labels=[])
-        r = client.get(f"/editor/{slug}")
+        r = client.get(f"/anita/editor/{slug}")
         assert r.status_code == 200, ptype
         assert "Anita Editor" in r.text
 
@@ -27,19 +27,20 @@ def test_editor_shell_has_no_slug_template_substitution(client, db_session):
     """The old {{slug}} regex substitution was removed from editor_route."""
     _admin(client, db_session)
     add_page(db_session, "sub-test", type="html", html="<p>x</p>", labels=[])
-    r = client.get("/editor/sub-test")
+    r = client.get("/anita/editor/sub-test")
     assert r.status_code == 200
     assert "{{" not in r.text
     src = (REPO / "routes" / "editor_route.py").read_text(encoding="utf-8")
     assert "re.compile" not in src and "pattern.sub" not in src
 
 
-def test_legacy_editor_raw_path_redirects(client, db_session):
+def test_legacy_editor_paths_redirect_to_anita(client, db_session):
     _admin(client, db_session)
     add_page(db_session, "legacy-page", type="html", html="<p>x</p>", labels=[])
-    r = client.get("/editor/raw/legacy-page", follow_redirects=False)
-    assert r.status_code == 301
-    assert r.headers["location"] == "/editor/legacy-page"
+    for old in ("/editor/legacy-page", "/editor/raw/legacy-page"):
+        r = client.get(old, follow_redirects=False)
+        assert r.status_code == 301, old
+        assert r.headers["location"] == "/anita/editor/legacy-page", old
 
 
 def test_editor_toolbar_and_navigation():

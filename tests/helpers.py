@@ -68,7 +68,7 @@ def add_page(db, slug, *, title=None, type="html", author="system", labels=(), h
 
 
 def login(client, username, password="password123"):
-    r = client.post("/auth/login", data={"username": username, "password": password})
+    r = client.post("/anita/auth/login", data={"username": username, "password": password})
     assert r.status_code == 200, r.text
     return r
 

@@ -1,8 +1,8 @@
 """
 Agent guide — a dedicated, machine-friendly route for AI agents.
 
-GET /agent      -> markdown guide (how to build a site through the API)
-GET /agent.json -> structured version of the same information
+GET /api/agent      -> markdown guide (how to build a site through the API)
+GET /api/agent.json -> structured version of the same information
 """
 
 from fastapi import APIRouter
@@ -16,42 +16,46 @@ Anita is a self-hosted web development kit (FastAPI + SQLite + PocketBase).
 You build a site by calling its JSON API: author HTML pages and CSS/JS asset
 pages, then publish them.
 
+URL map: **`/anita/*` is the back office** (Studio UI, auth, editor),
+**`/api/*` is the JSON API**, and **the root belongs to your pages** (`/{slug}`,
+`/{main}/{slug}`, `/css/{slug}`, `/js/{slug}`).
+
 - OpenAPI schema: `GET /openapi.json`
-- Machine-readable guide: `GET /agent.json`
+- Machine-readable guide: `GET /api/agent.json`
 
 ## 1. Authentication & CSRF
 
 Anita uses cookie sessions (`access_token`, JWT) and a signed double-submit CSRF cookie.
 
-1. `GET /auth/login` — sets the `csrftoken` cookie (do this first).
-2. `POST /auth/login` (form-encoded `username`, `password`) — sets `access_token`.
+1. `GET /anita/auth/login` — sets the `csrftoken` cookie (do this first).
+2. `POST /anita/auth/login` (form-encoded `username`, `password`) — sets `access_token`.
 3. Every unsafe request (POST / PUT / PATCH / DELETE) must echo the cookie value
    in the `X-CSRFToken` header.
 
 ```sh
-curl -c jar.txt http://127.0.0.1:5469/auth/login -o /dev/null
-curl -c jar.txt -b jar.txt -X POST -d "username=admin&password=secret" http://127.0.0.1:5469/auth/login
+curl -c jar.txt http://127.0.0.1:5469/anita/auth/login -o /dev/null
+curl -c jar.txt -b jar.txt -X POST -d "username=admin&password=secret" http://127.0.0.1:5469/anita/auth/login
 CSRF=$(grep csrftoken jar.txt | awk '{print $7}')
-curl -b jar.txt -H "X-CSRFToken: $CSRF" http://127.0.0.1:5469/page/list
+curl -b jar.txt -H "X-CSRFToken: $CSRF" http://127.0.0.1:5469/api/pages/list
 ```
 
 ## 2. Pages
 
 Page types: `html` (default), `css`, `js`.
 
-- `GET  /page/list` — all pages (visible to the caller)
-- `GET  /page/list/{type}` — `html` | `css` | `js`
-- `POST /page/` — `{ "title", "slug", "type", "labels": [...] }` (slug is immutable)
-- `GET  /page/{slug}` — page incl. `type`, `html` (body), `labels`, `custom`
-- `PUT  /page/{slug}` — metadata: `title`, `labels`, `custom`, (type change needs target `*:create`)
-- `PUT  /page/{slug}/source` — write the body (`{ "html": "<source>" }`) = DEPLOY
-- `PUT  /page/{slug}/html` — legacy alias of `/source`
-- `DELETE /page/{slug}`
+- `GET  /api/pages/list` — all pages (visible to the caller)
+- `GET  /api/pages/list/{type}` — `html` | `css` | `js`
+- `POST /api/pages/` — `{ "title", "slug", "type", "labels": [...] }` (slug is immutable)
+- `GET  /api/pages/{slug}` — page incl. `type`, `html` (body), `labels`, `custom`
+- `PUT  /api/pages/{slug}` — metadata: `title`, `labels`, `custom`, (type change needs target `*:create`)
+- `PUT  /api/pages/{slug}/source` — write the body (`{ "html": "<source>" }`) = DEPLOY
+- `PUT  /api/pages/{slug}/html` — legacy alias of `/source`
+- `DELETE /api/pages/{slug}`
 
 ### Draft vs deploy
 
-- **Deploy**: `PUT /page/{slug}/source` with `{ "html": "<full source>" }` writes the live body.
-- **Draft**: `PUT /page/{slug}/source` with `{ "custom": { "raw_builder": { "html": "<source>" } } }`
+- **Deploy**: `PUT /api/pages/{slug}/source` with `{ "html": "<full source>" }` writes the live body.
+- **Draft**: `PUT /api/pages/{slug}/source` with `{ "custom": { "raw_builder": { "html": "<source>" } } }`
   stores a working copy that does not affect the public page.
 - Agents should simply deploy to the body.
 
@@ -85,22 +89,22 @@ Grammar: lowercase `a-z 0-9 _ : -` only. Example: `["sys:head", "any:read"]`.
 ```sh
 # create a css page, deploy it, make it public
 curl -b jar.txt -H "X-CSRFToken: $CSRF" -H "Content-Type: application/json" \\
-  -d '{"title":"Theme","slug":"theme","type":"css"}' http://127.0.0.1:5469/page/
+  -d '{"title":"Theme","slug":"theme","type":"css"}' http://127.0.0.1:5469/api/pages/
 curl -b jar.txt -H "X-CSRFToken: $CSRF" -H "Content-Type: application/json" -X PUT \\
-  -d '{"html":"body{color:#111}"}' http://127.0.0.1:5469/page/theme/source
+  -d '{"html":"body{color:#111}"}' http://127.0.0.1:5469/api/pages/theme/source
 curl -b jar.txt -H "X-CSRFToken: $CSRF" -H "Content-Type: application/json" -X PUT \\
-  -d '{"labels":["any:read"]}' http://127.0.0.1:5469/page/theme
+  -d '{"labels":["any:read"]}' http://127.0.0.1:5469/api/pages/theme
 ```
 
 Link from HTML: `<link rel="stylesheet" href="/css/theme">` / `<script src="/js/app"></script>`.
 
 ## 4. Media (PocketBase-backed)
 
-- `GET  /media/` — list files
-- `POST /media/` — multipart form, field name `files` (one or more images; optimized to webp/jpg, 10 MB cap)
-- `PATCH /media/{record_id}` — `{ "friendly_name", "description" }` (sanitized)
-- `DELETE /media/{record_id}`
-- `GET /media/{filename}` — legacy local file or 302 to PocketBase
+- `GET  /api/media/` — list files
+- `POST /api/media/` — multipart form, field name `files` (one or more images; optimized to webp/jpg, 10 MB cap)
+- `PATCH /api/media/{record_id}` — `{ "friendly_name", "description" }` (sanitized)
+- `DELETE /api/media/{record_id}`
+- `GET /media/{filename}` — public serve: local legacy file or 302 to PocketBase
 
 Image URLs returned are absolute (`{pb_url}/api/files/...`).
 
@@ -118,49 +122,54 @@ It is the source of truth for collections and records.
   - `GET|PATCH|DELETE /api/pb/collections/{collection}/records/{record_id}`
   - System collections (`_*`, incl. `_superusers`) are blocked; an optional
     `pb_allowed_collections` allowlist can restrict further.
-- Runtime (admin `*`): `GET /pb/status`, `POST /pb/test`, `POST /pb/download`,
-  `POST /pb/restart`, `POST /pb/reveal-credentials`, `POST /pb/reset-credentials`
+- Schema API (needs `pb:schema`): `GET /api/pb/meta`, `POST /api/pb/collections`,
+  `GET|PATCH|DELETE /api/pb/collections/{name}`.
+- Runtime (needs `pb:access`): `GET /api/pb/status`, `POST /api/pb/test`,
+  `POST /api/pb/download`, `POST /api/pb/restart`,
+  `POST /api/pb/reveal-credentials`, `POST /api/pb/reset-credentials`
 
 ## 6. Users, roles, config
 
-- `GET /users/`, `POST /users/`, `PUT /users/{username}`, `PUT /users/{username}/password`, `DELETE /users/{username}`
-- `GET /users/roles`, `POST /users/roles` `{role_name, permissions}`, `DELETE /users/roles/{role_name}`
-- `GET /users/permissions` — the permission registry
-- `GET /config/` (secrets masked as `********`), `POST /config/` (empty/masked secrets keep stored values)
+- `GET /api/users/`, `POST /api/users/`, `PUT /api/users/{username}`, `PUT /api/users/{username}/password`, `DELETE /api/users/{username}`
+- `GET /api/users/roles`, `POST /api/users/roles` `{role_name, permissions}`, `DELETE /api/users/roles/{role_name}`
+- `GET /api/users/permissions` — the permission registry
+- `GET /api/config/` (secrets masked as `********`), `POST /api/config/` (empty/masked secrets keep stored values)
 
 Permissions: `*`, `page:*`, `html:*`, `css:*`, `js:*`, `media:*`, `file:*`,
-`config:*`, `user:*`, `role:*`, `pb:access`.
+`config:*`, `user:*`, `role:*`, `pb:access`, `pb:schema`.
 
 ## 7. Rules & gotchas
 
-- Reserved slugs: `admin`, `api`, `login`, `static`, `blog`, `anita`. Slugs are immutable.
+- Reserved slugs: `api`, `anita`, `static`. Slugs are immutable.
 - CSRF: missing/mismatched `X-CSRFToken` → `403 CSRF token missing.` / invalid.
 - Errors are FastAPI-style: `{"detail": "..."}`; validation errors are 422 lists.
-- `GET /page/{slug}` works for users who can read *or update* the page (editors).
+- `GET /api/pages/{slug}` works for users who can read *or update* the page (editors).
 - Preview: `GET /anita/preview/{slug}` is HTML-only and requires login.
-- Studio UI lives at `/anita/*`; the raw editor at `/editor/{slug}`.
+- Back office: Studio at `/anita/*`, auth at `/anita/auth/*`, editor at `/anita/editor/{slug}`.
+  Legacy `/auth/*` and `/editor/*` GETs 301-redirect there.
 - REST is plain JSON — no build step, no magic. Read `/openapi.json` for exact shapes.
 """
 
 _routes = [
-    {"method": "GET", "path": "/auth/login", "note": "sets csrftoken cookie; login form"},
-    {"method": "POST", "path": "/auth/login", "note": "form username+password → access_token cookie"},
-    {"method": "GET", "path": "/page/list", "note": "list pages"},
-    {"method": "GET", "path": "/page/list/{type}", "note": "list pages by type: html|css|js"},
-    {"method": "POST", "path": "/page/", "note": "create page {title, slug, type, labels}"},
-    {"method": "GET", "path": "/page/{slug}", "note": "page incl. body, labels, custom"},
-    {"method": "PUT", "path": "/page/{slug}", "note": "update metadata (title, labels, custom, type)"},
-    {"method": "PUT", "path": "/page/{slug}/source", "note": "write body {html} = deploy; {custom} = draft/metadata"},
-    {"method": "DELETE", "path": "/page/{slug}", "note": "delete page"},
+    {"method": "GET", "path": "/anita/auth/login", "note": "sets csrftoken cookie; login form"},
+    {"method": "POST", "path": "/anita/auth/login", "note": "form username+password → access_token cookie"},
+    {"method": "GET", "path": "/api/pages/list", "note": "list pages"},
+    {"method": "GET", "path": "/api/pages/list/{type}", "note": "list pages by type: html|css|js"},
+    {"method": "POST", "path": "/api/pages/", "note": "create page {title, slug, type, labels}"},
+    {"method": "GET", "path": "/api/pages/{slug}", "note": "page incl. body, labels, custom"},
+    {"method": "PUT", "path": "/api/pages/{slug}", "note": "update metadata (title, labels, custom, type)"},
+    {"method": "PUT", "path": "/api/pages/{slug}/source", "note": "write body {html} = deploy; {custom} = draft/metadata"},
+    {"method": "DELETE", "path": "/api/pages/{slug}", "note": "delete page"},
     {"method": "GET", "path": "/api/{slug}", "note": "public JSON for sys:head + any:read pages"},
     {"method": "GET", "path": "/css/{slug}", "note": "serve css asset page (any:read)"},
     {"method": "GET", "path": "/js/{slug}", "note": "serve js asset page (any:read)"},
     {"method": "GET", "path": "/{slug}", "note": "serve html page"},
     {"method": "GET", "path": "/{main}/{slug}", "note": "serve html page in main:<group>"},
-    {"method": "GET", "path": "/media/", "note": "list media"},
-    {"method": "POST", "path": "/media/", "note": "upload media (multipart field 'files')"},
-    {"method": "PATCH", "path": "/media/{record_id}", "note": "update friendly_name/description"},
-    {"method": "DELETE", "path": "/media/{record_id}", "note": "delete media"},
+    {"method": "GET", "path": "/api/media/", "note": "list media"},
+    {"method": "POST", "path": "/api/media/", "note": "upload media (multipart field 'files')"},
+    {"method": "PATCH", "path": "/api/media/{record_id}", "note": "update friendly_name/description"},
+    {"method": "DELETE", "path": "/api/media/{record_id}", "note": "delete media"},
+    {"method": "GET", "path": "/media/{filename}", "note": "public serve media file (local or 302 PocketBase)"},
     {"method": "GET", "path": "/api/config/public", "note": "public PocketBase URL for pages"},
     {"method": "GET", "path": "/api/pb/collections", "note": "list PocketBase collections (pb:access)"},
     {"method": "GET", "path": "/api/pb/collections/{collection}/records", "note": "list records"},
@@ -168,32 +177,38 @@ _routes = [
     {"method": "GET", "path": "/api/pb/collections/{collection}/records/{record_id}", "note": "view record"},
     {"method": "PATCH", "path": "/api/pb/collections/{collection}/records/{record_id}", "note": "update record"},
     {"method": "DELETE", "path": "/api/pb/collections/{collection}/records/{record_id}", "note": "delete record"},
-    {"method": "GET", "path": "/pb/status", "note": "PocketBase runtime status"},
-    {"method": "POST", "path": "/pb/test", "note": "test PocketBase connection"},
-    {"method": "GET", "path": "/users/", "note": "list users"},
-    {"method": "POST", "path": "/users/", "note": "create user {username, display_name, role, password}"},
-    {"method": "GET", "path": "/users/roles", "note": "list roles"},
-    {"method": "POST", "path": "/users/roles", "note": "create/update role {role_name, permissions}"},
-    {"method": "GET", "path": "/users/permissions", "note": "permission registry"},
-    {"method": "GET", "path": "/config/", "note": "read settings (secrets masked)"},
-    {"method": "POST", "path": "/config/", "note": "update settings"},
+    {"method": "GET", "path": "/api/pb/status", "note": "PocketBase runtime status"},
+    {"method": "POST", "path": "/api/pb/test", "note": "test PocketBase connection"},
+    {"method": "GET", "path": "/api/users/", "note": "list users"},
+    {"method": "POST", "path": "/api/users/", "note": "create user {username, display_name, role, password}"},
+    {"method": "GET", "path": "/api/users/roles", "note": "list roles"},
+    {"method": "POST", "path": "/api/users/roles", "note": "create/update role {role_name, permissions}"},
+    {"method": "GET", "path": "/api/users/permissions", "note": "permission registry"},
+    {"method": "GET", "path": "/api/config/", "note": "read settings (secrets masked)"},
+    {"method": "POST", "path": "/api/config/", "note": "update settings"},
     {"method": "GET", "path": "/openapi.json", "note": "OpenAPI schema"},
-    {"method": "GET", "path": "/agent", "note": "this guide (markdown)"},
-    {"method": "GET", "path": "/agent.json", "note": "this guide (JSON)"},
+    {"method": "GET", "path": "/api/agent", "note": "this guide (markdown)"},
+    {"method": "GET", "path": "/api/agent.json", "note": "this guide (JSON)"},
 ]
 
 AGENT_JSON = {
     "name": "Anita Web Studio",
-    "guide": "/agent",
+    "guide": "/api/agent",
     "openapi": "/openapi.json",
+    "url_map": {
+        "back_office": "/anita/* (Studio, /anita/auth/*, /anita/editor/{slug})",
+        "json_api": "/api/*",
+        "public_pages": "/{slug}, /{main}/{slug}, /css/{slug}, /js/{slug}, /media/{filename}",
+    },
     "auth": {
         "type": "cookie",
         "session_cookie": "access_token",
         "csrf_cookie": "csrftoken",
         "csrf_header": "X-CSRFToken",
-        "login": {"method": "POST", "path": "/auth/login", "content_type": "application/x-www-form-urlencoded", "fields": ["username", "password"]},
+        "login": {"method": "POST", "path": "/anita/auth/login", "content_type": "application/x-www-form-urlencoded", "fields": ["username", "password"]},
     },
     "page_types": ["html", "css", "js"],
+    "reserved_slugs": ["api", "anita", "static"],
     "serving": {
         "html": {"url": "/{slug}", "labels": ["sys:head", "any:read"]},
         "css": {"url": "/css/{slug}", "labels": ["any:read"]},
@@ -209,34 +224,34 @@ AGENT_JSON = {
     },
     "workflows": {
         "publish_html_page": [
-            "POST /page/ {title, slug, type:'html'}",
-            "PUT /page/{slug}/source {html}",
-            "PUT /page/{slug} {labels:['sys:head','any:read']}",
+            "POST /api/pages/ {title, slug, type:'html'}",
+            "PUT /api/pages/{slug}/source {html}",
+            "PUT /api/pages/{slug} {labels:['sys:head','any:read']}",
         ],
         "publish_css_asset": [
-            "POST /page/ {title, slug, type:'css'}",
-            "PUT /page/{slug}/source {html:'...css...'}",
-            "PUT /page/{slug} {labels:['any:read']}",
+            "POST /api/pages/ {title, slug, type:'css'}",
+            "PUT /api/pages/{slug}/source {html:'...css...'}",
+            "PUT /api/pages/{slug} {labels:['any:read']}",
         ],
         "publish_js_asset": [
-            "POST /page/ {title, slug, type:'js'}",
-            "PUT /page/{slug}/source {html:'...js...'}",
-            "PUT /page/{slug} {labels:['any:read']}",
+            "POST /api/pages/ {title, slug, type:'js'}",
+            "PUT /api/pages/{slug}/source {html:'...js...'}",
+            "PUT /api/pages/{slug} {labels:['any:read']}",
         ],
-        "upload_media": ["POST /media/ (multipart, field 'files')"],
+        "upload_media": ["POST /api/media/ (multipart, field 'files')"],
         "query_pocketbase": ["GET /api/pb/collections/{collection}/records?filter=... (pb:access)"],
     },
     "routes": _routes,
 }
 
 
-@router.get("/agent", response_class=PlainTextResponse)
+@router.get("/api/agent", response_class=PlainTextResponse)
 def agent_guide():
     """Markdown guide for AI agents building a site with Anita."""
     return PlainTextResponse(AGENT_GUIDE, media_type="text/markdown; charset=utf-8")
 
 
-@router.get("/agent.json")
+@router.get("/api/agent.json")
 def agent_guide_json():
     """Structured guide for AI agents."""
     return JSONResponse(AGENT_JSON)

@@ -85,8 +85,8 @@ def test_data_and_status_endpoints_require_pb_access(client, db_session, fake_pb
     login(client, "v1")
 
     assert client.get("/api/pb/collections/posts/records").status_code == 403
-    assert client.get("/pb/status").status_code == 403
-    assert client.post("/pb/test").status_code == 403
+    assert client.get("/api/pb/status").status_code == 403
+    assert client.post("/api/pb/test").status_code == 403
     assert fake_pb.calls == []
 
 
@@ -98,10 +98,10 @@ def test_reveal_and_runtime_controls_require_wildcard(client, db_session, fake_p
     # editor can read data...
     assert client.get("/api/pb/collections/posts/records").status_code == 200
     # ...but cannot reveal credentials or control the runtime
-    assert client.post("/pb/reveal-credentials").status_code == 403
-    assert client.post("/pb/download").status_code == 403
-    assert client.post("/pb/restart").status_code == 403
-    assert client.post("/pb/reset-credentials").status_code == 403
+    assert client.post("/api/pb/reveal-credentials").status_code == 403
+    assert client.post("/api/pb/download").status_code == 403
+    assert client.post("/api/pb/restart").status_code == 403
+    assert client.post("/api/pb/reset-credentials").status_code == 403
 
 
 # ═══ collection guards ═══
@@ -211,7 +211,7 @@ def test_reveal_credentials_returns_creds_and_audits(client, db_session, fake_pb
 
     monkeypatch.setattr(pb_route, "logger", FakeLogger())
 
-    r = client.post("/pb/reveal-credentials")
+    r = client.post("/api/pb/reveal-credentials")
     assert r.status_code == 200
     assert r.json() == {"email": "anita@anita.local", "password": "very-secret"}
     assert any("revealed" in e and "admin1" in e for e in events)
@@ -219,15 +219,15 @@ def test_reveal_credentials_returns_creds_and_audits(client, db_session, fake_pb
 
 def test_reveal_credentials_without_creds_is_404(client, db_session, fake_pb):
     _admin(client, db_session)
-    assert client.post("/pb/reveal-credentials").status_code == 404
+    assert client.post("/api/pb/reveal-credentials").status_code == 404
 
 
 def test_restart_and_reset_reject_external_mode(client, db_session, fake_pb):
     _admin(client, db_session)
     add_setting(db_session, "pb_mode", "external")
     db_session.commit()
-    assert client.post("/pb/restart").status_code == 400
-    assert client.post("/pb/reset-credentials").status_code == 400
+    assert client.post("/api/pb/restart").status_code == 400
+    assert client.post("/api/pb/reset-credentials").status_code == 400
 
 
 def test_status_and_test_endpoints(client, db_session, fake_pb, monkeypatch):
@@ -238,18 +238,18 @@ def test_status_and_test_endpoints(client, db_session, fake_pb, monkeypatch):
 
     monkeypatch.setattr(pb_route.pb_runtime, "status", fake_status)
 
-    r = client.get("/pb/status")
+    r = client.get("/api/pb/status")
     assert r.status_code == 200
     assert r.json()["running"] is True
 
-    r = client.post("/pb/test")
+    r = client.post("/api/pb/test")
     assert r.status_code == 200
     body = r.json()
     assert body["ok"] is True
     assert body["collections"] == 2
 
     fake_pb.error = PocketBaseUnreachable("down")
-    r = client.post("/pb/test")
+    r = client.post("/api/pb/test")
     assert r.status_code == 200
     assert r.json()["ok"] is False
 
@@ -261,7 +261,7 @@ def test_download_endpoint_calls_runtime(client, db_session, fake_pb, monkeypatc
         return {"version": "0.40.6", "path": "/tmp/pocketbase"}
 
     monkeypatch.setattr(pb_route.pb_runtime, "download_binary", fake_download)
-    r = client.post("/pb/download")
+    r = client.post("/api/pb/download")
     assert r.status_code == 200
     assert r.json()["version"] == "0.40.6"
 
@@ -335,7 +335,7 @@ def test_public_proxy_post_needs_no_csrf_token(raw_client, db_session):
 
 def test_config_managed_mode_ignores_connection_fields(client, db_session):
     _admin(client, db_session)
-    r = client.post("/config/", json={
+    r = client.post("/api/config/", json={
         "pb_mode": "managed",
         "pb_url": "http://evil.example",
         "pb_admin_email": "evil@example.com",
@@ -349,7 +349,7 @@ def test_config_managed_mode_ignores_connection_fields(client, db_session):
 
 def test_config_external_mode_accepts_connection_fields(client, db_session):
     _admin(client, db_session)
-    r = client.post("/config/", json={
+    r = client.post("/api/config/", json={
         "pb_mode": "external",
         "pb_url": "https://db.example.com",
         "pb_admin_email": "root@example.com",
@@ -367,21 +367,21 @@ def test_config_omitted_allowlist_keeps_stored_value(client, db_session):
     db_session.commit()
 
     # a save that does not mention pb_allowed_collections must not wipe it
-    r = client.post("/config/", json={"pb_mode": "managed"})
+    r = client.post("/api/config/", json={"pb_mode": "managed"})
     assert r.status_code == 200
     assert _stored(db_session, "pb_allowed_collections") == ["posts"]
 
-    r = client.post("/config/", json={"pb_allowed_collections": ["pages"]})
+    r = client.post("/api/config/", json={"pb_allowed_collections": ["pages"]})
     assert r.status_code == 200
     assert _stored(db_session, "pb_allowed_collections") == ["pages"]
 
 
 def test_config_validates_pb_runtime_fields(client, db_session):
     _admin(client, db_session)
-    assert client.post("/config/", json={"pb_mode": "weird"}).status_code == 422
-    assert client.post("/config/", json={"pb_port": 80}).status_code == 422
-    assert client.post("/config/", json={"pb_port": 99999}).status_code == 422
-    assert client.post("/config/", json={"pb_allowed_collections": "posts"}).status_code == 422
-    assert client.post("/config/", json={"pb_public_proxy": "definitely"}).status_code == 422
-    assert client.post("/config/", json={"pb_public_proxy": True}).status_code == 200
-    assert client.post("/config/", json={"pb_allowed_collections": ["posts", "pages"]}).status_code == 200
+    assert client.post("/api/config/", json={"pb_mode": "weird"}).status_code == 422
+    assert client.post("/api/config/", json={"pb_port": 80}).status_code == 422
+    assert client.post("/api/config/", json={"pb_port": 99999}).status_code == 422
+    assert client.post("/api/config/", json={"pb_allowed_collections": "posts"}).status_code == 422
+    assert client.post("/api/config/", json={"pb_public_proxy": "definitely"}).status_code == 422
+    assert client.post("/api/config/", json={"pb_public_proxy": True}).status_code == 200
+    assert client.post("/api/config/", json={"pb_allowed_collections": ["posts", "pages"]}).status_code == 200

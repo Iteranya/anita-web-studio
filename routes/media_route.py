@@ -19,7 +19,8 @@ from services.pocketbase import (
 )
 from src.dependencies import media_read, media_create, media_update, media_delete
 
-router = APIRouter(prefix="/media", tags=["Media"])
+router = APIRouter(prefix="/api/media", tags=["Media"])
+public_router = APIRouter(prefix="/media", tags=["Media Public"])
 
 
 # ═══ DEPENDENCIES ═══
@@ -56,7 +57,7 @@ async def list_images(
         raise _pb_http_error(exc)
 
 
-@router.get("/{filename}")
+@public_router.get("/{filename}")
 async def get_media(
     filename: str,
     media_svc: MediaService = Depends(get_media_service),

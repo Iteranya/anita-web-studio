@@ -17,7 +17,7 @@ def get_user_service(db: Session = Depends(get_db)) -> UserService:
     return UserService(db)
 
 # --- Router Definition ---
-router = APIRouter(prefix="/users", tags=["User & Role Management"])
+router = APIRouter(prefix="/api/users", tags=["User & Role Management"])
 
 # --- Pydantic Model for Password Resets ---
 class PasswordReset(BaseModel):

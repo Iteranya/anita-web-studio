@@ -205,7 +205,7 @@ def fake_pb(monkeypatch):
 
 def test_patch_metadata_sanitizes_html(client, db_session, fake_pb):
     _admin(client, db_session)
-    r = client.patch("/media/rec1", json={
+    r = client.patch("/api/media/rec1", json={
         "friendly_name": "<script>alert(1)</script>Hello",
         "description": "<b>bold</b><img src=x onerror=alert(1)>",
     })
@@ -221,7 +221,7 @@ def test_upload_too_large_reports_error(client, db_session, fake_pb, monkeypatch
     _admin(client, db_session)
     monkeypatch.setattr(media_route, "MAX_MEDIA_BYTES", 10)
     monkeypatch.setattr(media_mod, "MAX_MEDIA_BYTES", 10)
-    r = client.post("/media/", files=[("files", ("big.png", b"x" * 50, "image/png"))])
+    r = client.post("/api/media/", files=[("files", ("big.png", b"x" * 50, "image/png"))])
     assert r.status_code == 200
     report = r.json()["files"][0]
     assert "too large" in report["error"]
@@ -230,7 +230,7 @@ def test_upload_too_large_reports_error(client, db_session, fake_pb, monkeypatch
 
 def test_upload_success_route(client, db_session, fake_pb):
     _admin(client, db_session)
-    r = client.post("/media/", files=[("files", ("photo.png", _png_bytes(), "image/png"))])
+    r = client.post("/api/media/", files=[("files", ("photo.png", _png_bytes(), "image/png"))])
     assert r.status_code == 200, r.text
     report = r.json()["files"][0]
     assert report["record_id"] == "rec1"
@@ -252,7 +252,7 @@ def test_get_media_rejects_traversal(client, db_session, fake_pb):
 
 def test_media_unconfigured_returns_503(client, db_session):
     _admin(client, db_session)
-    r = client.get("/media/")
+    r = client.get("/api/media/")
     assert r.status_code == 503
 
 
@@ -264,4 +264,4 @@ def test_delete_media_maps_not_found(client, db_session, fake_pb):
         raise PocketBaseNotFound("missing")
 
     fake_pb.delete_record = boom
-    assert client.delete("/media/nope").status_code == 404
+    assert client.delete("/api/media/nope").status_code == 404

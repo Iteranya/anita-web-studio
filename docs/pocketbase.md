@@ -25,7 +25,7 @@ There are two modes, chosen in **Settings → PocketBase**:
 3. The FastAPI lifespan starts `pocketbase serve --http=127.0.0.1:<port> --dir pb_data`,
    waits for health, then ensures the reserved `media` collection exists.
    Tests set `ANITA_DISABLE_PB_RUNTIME=1`, which skips all of this.
-4. **Reveal credentials** (`POST /pb/reveal-credentials`, admin only, audited)
+4. **Reveal credentials** (`POST /api/pb/reveal-credentials`, admin only, audited)
    shows the service email/password so you can log in to the PocketBase
    dashboard. **Open dashboard** links to `{pb_url}/_/`.
 5. **Reset credentials** rotates the service password (stop → CLI upsert →
@@ -37,7 +37,7 @@ browser except through the explicit reveal call.
 ## External mode
 
 Enter the PocketBase URL, superuser email and password under External in
-Settings. The password is write-only: `GET /config/` masks it as `********`
+Settings. The password is write-only: `GET /api/config/` masks it as `********`
 and posting an empty string or the mask keeps the stored value.
 
 ## Data API (`/api/pb/*`)

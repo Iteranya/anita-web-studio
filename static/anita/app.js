@@ -18,9 +18,9 @@ $('#sidebar-toggle')?.addEventListener('click', () => {
 $('#logout-btn')?.addEventListener('click', async () => {
   try {
     const doFetch = window.csrfFetch || fetch;
-    await doFetch('/auth/logout', { method: 'POST' });
+    await doFetch('/anita/auth/logout', { method: 'POST' });
   } catch { /* ignore — still redirect */ }
-  window.location.href = '/auth/login';
+  window.location.href = '/anita/auth/login';
 });
 
 // Boot the view module (js/{view}.js exporting init(root)).

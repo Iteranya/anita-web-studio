@@ -19,20 +19,20 @@ def test_creating_css_page_requires_css_permission(client, db_session):
     add_user(db_session, "ed1", role="editor")
     login_as(client, "ed1", "editor")
 
-    r = client.post("/page/", json={"slug": "theme", "title": "Theme", "type": "css"})
+    r = client.post("/api/pages/", json={"slug": "theme", "title": "Theme", "type": "css"})
     assert r.status_code == 403
 
     add_role(db_session, "csser", ["page:create", "css:create"])
     add_user(db_session, "c1", role="csser")
     login_as(client, "c1", "csser")
-    r = client.post("/page/", json={"slug": "theme", "title": "Theme", "type": "css"})
+    r = client.post("/api/pages/", json={"slug": "theme", "title": "Theme", "type": "css"})
     assert r.status_code == 201, r.text
     assert r.json()["type"] == "css"
 
 
 def test_markdown_type_still_rejected(client, db_session):
     _admin(client, db_session)
-    r = client.post("/page/", json={"slug": "md", "title": "MD", "type": "markdown"})
+    r = client.post("/api/pages/", json={"slug": "md", "title": "MD", "type": "markdown"})
     assert r.status_code == 422
 
 
@@ -42,20 +42,20 @@ def test_source_endpoint_requires_type_permission(client, db_session):
     add_role(db_session, "editor", ["page:update", "html:update"])
     add_user(db_session, "ed1", role="editor")
     login_as(client, "ed1", "editor")
-    r = client.put("/page/theme/source", json={"html": "h1{}"})
+    r = client.put("/api/pages/theme/source", json={"html": "h1{}"})
     assert r.status_code == 403
 
     add_role(db_session, "csser", ["page:update", "css:update"])
     add_user(db_session, "c1", role="csser")
     login_as(client, "c1", "csser")
-    r = client.put("/page/theme/source", json={"html": "h1{}"})
+    r = client.put("/api/pages/theme/source", json={"html": "h1{}"})
     assert r.status_code == 200, r.text
 
 
 def test_legacy_html_endpoint_is_alias_for_assets(client, db_session):
     add_page(db_session, "theme", type="css", html=CSS_BODY, labels=["any:read"])
     _admin(client, db_session)
-    r = client.put("/page/theme/html", json={"html": "p { color: blue; }"})
+    r = client.put("/api/pages/theme/html", json={"html": "p { color: blue; }"})
     assert r.status_code == 200, r.text
 
 
@@ -65,7 +65,7 @@ def test_type_change_requires_new_type_permission(client, db_session):
     add_role(db_session, "editor", ["page:update", "html:update"])
     add_user(db_session, "ed1", role="editor")
     login_as(client, "ed1", "editor")
-    r = client.put("/page/page-one", json={"type": "css"})
+    r = client.put("/api/pages/page-one", json={"type": "css"})
     assert r.status_code == 403
 
 
@@ -140,20 +140,20 @@ def test_list_pages_by_type(client, db_session):
     add_page(db_session, "theme", type="css", html=CSS_BODY, labels=["any:read"])
     add_page(db_session, "app", type="js", html=JS_BODY, labels=["any:read"])
 
-    assert {p["slug"] for p in client.get("/page/list/css").json()} == {"theme"}
-    assert {p["slug"] for p in client.get("/page/list/js").json()} == {"app"}
-    assert {p["slug"] for p in client.get("/page/list/html").json()} == {"home"}
-    assert client.get("/page/list/markdown").status_code == 404
+    assert {p["slug"] for p in client.get("/api/pages/list/css").json()} == {"theme"}
+    assert {p["slug"] for p in client.get("/api/pages/list/js").json()} == {"app"}
+    assert {p["slug"] for p in client.get("/api/pages/list/html").json()} == {"home"}
+    assert client.get("/api/pages/list/markdown").status_code == 404
 
 
 def test_full_asset_authoring_roundtrip(client, db_session):
     """Admin creates a js page, edits via /source, serves it publicly."""
     _admin(client, db_session)
-    r = client.post("/page/", json={"slug": "lib", "title": "Lib", "type": "js"})
+    r = client.post("/api/pages/", json={"slug": "lib", "title": "Lib", "type": "js"})
     assert r.status_code == 201, r.text
     assert r.json()["type"] == "js"
 
-    r = client.put("/page/lib/source", json={"html": "export const x = 1;", "labels": ["any:read"]})
+    r = client.put("/api/pages/lib/source", json={"html": "export const x = 1;", "labels": ["any:read"]})
     assert r.status_code == 200, r.text
 
     r = client.get("/js/lib")

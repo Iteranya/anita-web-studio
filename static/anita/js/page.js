@@ -9,7 +9,7 @@ function slugify(text) {
 }
 
 async function load() {
-  const url = state.filter === 'all' ? '/page/list' : '/page/list/' + state.filter;
+  const url = state.filter === 'all' ? '/api/pages/list' : '/api/pages/list/' + state.filter;
   try {
     const pages = await api.get(url);
     state.pages = Array.isArray(pages) ? pages : [];
@@ -43,7 +43,7 @@ function render() {
       <td>${esc(p.author || '—')}</td>
       <td>${esc(fmtDate(p.updated))}</td>
       <td class="right"><span class="actions">
-        <a class="btn-link" href="/editor/${encodeURIComponent(p.slug)}">Edit</a>
+        <a class="btn-link" href="/anita/editor/${encodeURIComponent(p.slug)}">Edit</a>
         <button class="btn-link danger" type="button" data-del="${esc(p.slug)}" data-title="${esc(p.title || p.slug)}">Delete</button>
       </span></td>
     </tr>`).join('');
@@ -80,10 +80,10 @@ export async function init(root) {
 
     btn.disabled = true;
     try {
-      await api.post('/page/', { title, slug, type });
+      await api.post('/api/pages/', { title, slug, type });
       modal.close('pg-modal');
       toast.success('Page created', publicUrl({ slug, type }));
-      window.location.href = '/editor/' + encodeURIComponent(slug);
+      window.location.href = '/anita/editor/' + encodeURIComponent(slug);
     } catch (err) {
       toast.error('Could not create page', err.message);
       btn.disabled = false;
@@ -100,7 +100,7 @@ export async function init(root) {
     });
     if (!ok) return;
     try {
-      await api.del('/page/' + encodeURIComponent(slug));
+      await api.del('/api/pages/' + encodeURIComponent(slug));
       toast.success('Page deleted');
       await load();
     } catch (err) {

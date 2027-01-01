@@ -21,7 +21,7 @@ async function refreshPbStatus() {
   if (!text) return;
 
   try {
-    const s = await api.get('/pb/status');
+    const s = await api.get('/api/pb/status');
     let cls = 'err';
     let label = s.mode === 'managed' ? 'Not running' : 'External';
     if (s.reachable) { cls = 'ok'; label = 'Connected'; }
@@ -53,7 +53,7 @@ async function pbPost(url, btn, busyLabel) {
 async function pbDownload() {
   const btn = $('#cfg-pb-download');
   try {
-    const data = await pbPost('/pb/download', btn, 'Downloading…');
+    const data = await pbPost('/api/pb/download', btn, 'Downloading…');
     toast.success('PocketBase ' + (data?.version || '') + ' installed');
     refreshPbStatus();
   } catch (e) { toast.error('Download failed', e.message); }
@@ -62,7 +62,7 @@ async function pbDownload() {
 async function pbRestart() {
   const btn = $('#cfg-pb-restart');
   try {
-    await pbPost('/pb/restart', btn, 'Restarting…');
+    await pbPost('/api/pb/restart', btn, 'Restarting…');
     toast.success('PocketBase restarted');
     refreshPbStatus();
   } catch (e) { toast.error('Restart failed', e.message); }
@@ -71,7 +71,7 @@ async function pbRestart() {
 async function pbReveal() {
   const box = $('#cfg-pb-revealed');
   try {
-    const data = await pbPost('/pb/reveal-credentials', $('#cfg-pb-reveal'), '…');
+    const data = await pbPost('/api/pb/reveal-credentials', $('#cfg-pb-reveal'), '…');
     if (box) {
       box.textContent = 'Email: ' + data.email + '\nPassword: ' + data.password;
       box.classList.remove('hidden');
@@ -88,7 +88,7 @@ async function pbReset() {
   });
   if (!ok) return;
   try {
-    await pbPost('/pb/reset-credentials', $('#cfg-pb-reset'), 'Resetting…');
+    await pbPost('/api/pb/reset-credentials', $('#cfg-pb-reset'), 'Resetting…');
     toast.success('Credentials rotated', 'Click Reveal to view the new password.');
     $('#cfg-pb-revealed')?.classList.add('hidden');
     refreshPbStatus();
@@ -99,7 +99,7 @@ async function pbTest() {
   const out = $('#cfg-pb-test-result');
   if (out) out.textContent = 'Testing…';
   try {
-    const data = await pbPost('/pb/test', $('#cfg-pb-test'), 'Testing…');
+    const data = await pbPost('/api/pb/test', $('#cfg-pb-test'), 'Testing…');
     if (out) out.textContent = data.ok
       ? `✓ OK (${data.collections} collections)`
       : ('✗ ' + (data.error || 'failed'));
@@ -112,7 +112,7 @@ async function pbTest() {
 
 async function load() {
   try {
-    const data = await api.get('/config/');
+    const data = await api.get('/api/config/');
 
     $('#cfg-ai-endpoint').value = data.ai_endpoint || '';
     $('#cfg-base-llm').value = data.base_llm || '';
@@ -192,7 +192,7 @@ async function save() {
   btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving…';
 
   try {
-    await api.post('/config/', buildPayload());
+    await api.post('/api/config/', buildPayload());
     toast.success('Settings saved');
     if (saved) {
       saved.classList.remove('hidden');

@@ -16,7 +16,7 @@ def _editor(db):
 def test_creating_markdown_page_is_rejected(client, db_session):
     _editor(db_session)
     login_as(client, "editor1", "editor")
-    r = client.post("/page/", json={"slug": "md-page", "title": "MD", "type": "markdown"})
+    r = client.post("/api/pages/", json={"slug": "md-page", "title": "MD", "type": "markdown"})
     assert r.status_code == 422
 
 
@@ -24,7 +24,7 @@ def test_creating_page_defaults_to_html_without_default_page(client, db_session)
     """create_page used to 404 when the default-page template was missing."""
     _editor(db_session)
     login_as(client, "editor1", "editor")
-    r = client.post("/page/", json={"slug": "fresh", "title": "Fresh"})
+    r = client.post("/api/pages/", json={"slug": "fresh", "title": "Fresh"})
     assert r.status_code == 201, r.text
     assert r.json()["type"] == "html"
 
@@ -33,14 +33,14 @@ def test_changing_type_to_markdown_is_rejected(client, db_session):
     _editor(db_session)
     add_page(db_session, "page-one")
     login_as(client, "editor1", "editor")
-    r = client.put("/page/page-one", json={"type": "markdown"})
+    r = client.put("/api/pages/page-one", json={"type": "markdown"})
     assert r.status_code == 422
 
 
 def test_markdown_endpoints_are_gone(client, db_session):
     add_page(db_session, "md-old", type="markdown", markdown="hello", labels=["any:read", "sys:head"])
-    assert client.get("/page/list/markdown").status_code == 404
-    r = client.put("/page/md-old/markdown", json={"markdown": "x"})
+    assert client.get("/api/pages/list/markdown").status_code == 404
+    r = client.put("/api/pages/md-old/markdown", json={"markdown": "x"})
     assert r.status_code in (404, 405)
 
 
@@ -68,7 +68,7 @@ def test_page_response_schema_has_no_markdown_field(client, db_session):
     add_admin(db_session, "admin1")
     add_page(db_session, "pub-html", html="<p>x</p>", labels=["any:read"])
     login_as(client, "admin1", "admin")
-    body = client.get("/page/pub-html").json()
+    body = client.get("/api/pages/pub-html").json()
     assert "markdown" not in body
     assert body["type"] == "html"
 
@@ -81,8 +81,8 @@ def test_editor_route_requires_edit_permission(client, db_session):
 
     # viewer cannot open the editor shell for someone else's page
     login_as(client, "viewer1", "viewer")
-    assert client.get("/editor/editorial").status_code == 403
+    assert client.get("/anita/editor/editorial").status_code == 403
 
     # editor can
     login_as(client, "editor1", "editor")
-    assert client.get("/editor/editorial").status_code == 200
+    assert client.get("/anita/editor/editorial").status_code == 200

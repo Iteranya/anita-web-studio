@@ -31,6 +31,8 @@ media live in PocketBase; pages are HTML only.
 - **Agent guide** — `GET /api/agent` (markdown) and `GET /api/agent.json` for AI agents building a site through the API
 - [`docs/permissions.md`](docs/permissions.md) — permission registry, label grammar, policy layer
 - [`docs/pocketbase.md`](docs/pocketbase.md) — managed vs external mode, data API, media, security
+- [`docs/blog.md`](docs/blog.md) — PocketBase-backed posts + markdown editor (headless `/api/posts`)
+- [`docs/collections.md`](docs/collections.md) — PocketBase collections & records browser
 - [`docs/TEMPLATE_CLEANUP.md`](docs/TEMPLATE_CLEANUP.md) — what still needs trimming from the starter template
 - [`PLEASE_README.md`](PLEASE_README.md) — legacy design writing from the 0.38 era (kept for posterity)
 

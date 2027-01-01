@@ -108,7 +108,21 @@ Link from HTML: `<link rel="stylesheet" href="/css/theme">` / `<script src="/js/
 
 Image URLs returned are absolute (`{pb_url}/api/files/...`).
 
-## 5. PocketBase
+## 5. Posts (headless blog, PocketBase-backed)
+
+Reserved PB collection `posts` (ensured at startup like `media`): `title`, `slug` (unique),
+`excerpt`, `body` (markdown), `cover`, `status` (`draft`/`published`), `published_at`,
+`author`, `tags` (json). Public read only sees `status = "published"`; writes need `post:*`.
+
+- `GET /api/posts?page=&perPage=` — published posts, newest first (no body)
+- `GET /api/posts/{slug}` — published post: markdown `body` + server-rendered sanitized `html`
+- `GET /api/posts/manage?status=` — all posts incl. drafts (`post:read`)
+- `POST /api/posts/manage` — create (`post:create`); `{title, slug, status?, body?, ...}`
+- `GET|PATCH|DELETE /api/posts/manage/{record_id}` — read (`post:read`), update (`post:update`), delete (`post:delete`)
+- `POST /api/markdown/preview` — `{markdown}` → `{html}` (rendered + sanitized)
+- No built-in public blog pages: site templates render posts from `/api/posts`.
+
+## 6. PocketBase
 
 Anita runs PocketBase (managed mode) or attaches to an existing one (external mode).
 It is the source of truth for collections and records.
@@ -128,17 +142,17 @@ It is the source of truth for collections and records.
   `POST /api/pb/download`, `POST /api/pb/restart`,
   `POST /api/pb/reveal-credentials`, `POST /api/pb/reset-credentials`
 
-## 6. Users, roles, config
+## 7. Users, roles, config
 
 - `GET /api/users/`, `POST /api/users/`, `PUT /api/users/{username}`, `PUT /api/users/{username}/password`, `DELETE /api/users/{username}`
 - `GET /api/users/roles`, `POST /api/users/roles` `{role_name, permissions}`, `DELETE /api/users/roles/{role_name}`
 - `GET /api/users/permissions` — the permission registry
 - `GET /api/config/` (secrets masked as `********`), `POST /api/config/` (empty/masked secrets keep stored values)
 
-Permissions: `*`, `page:*`, `html:*`, `css:*`, `js:*`, `media:*`, `file:*`,
+Permissions: `*`, `page:*`, `html:*`, `css:*`, `js:*`, `post:*`, `media:*`, `file:*`,
 `config:*`, `user:*`, `role:*`, `pb:access`, `pb:schema`.
 
-## 7. Rules & gotchas
+## 8. Rules & gotchas
 
 - Reserved slugs: `api`, `anita`, `static`. Slugs are immutable.
 - CSRF: missing/mismatched `X-CSRFToken` → `403 CSRF token missing.` / invalid.
@@ -165,6 +179,13 @@ _routes = [
     {"method": "GET", "path": "/js/{slug}", "note": "serve js asset page (any:read)"},
     {"method": "GET", "path": "/{slug}", "note": "serve html page"},
     {"method": "GET", "path": "/{main}/{slug}", "note": "serve html page in main:<group>"},
+    {"method": "GET", "path": "/api/posts", "note": "public published posts (headless blog, no body)"},
+    {"method": "GET", "path": "/api/posts/{slug}", "note": "public single post: markdown body + sanitized html"},
+    {"method": "GET", "path": "/api/posts/manage", "note": "all posts incl. drafts (post:read)"},
+    {"method": "POST", "path": "/api/posts/manage", "note": "create post {title, slug, status, body} (post:create)"},
+    {"method": "PATCH", "path": "/api/posts/manage/{record_id}", "note": "update post (post:update)"},
+    {"method": "DELETE", "path": "/api/posts/manage/{record_id}", "note": "delete post (post:delete)"},
+    {"method": "POST", "path": "/api/markdown/preview", "note": "render+sanitize markdown preview {markdown} -> {html}"},
     {"method": "GET", "path": "/api/media/", "note": "list media"},
     {"method": "POST", "path": "/api/media/", "note": "upload media (multipart field 'files')"},
     {"method": "PATCH", "path": "/api/media/{record_id}", "note": "update friendly_name/description"},
@@ -209,6 +230,12 @@ AGENT_JSON = {
     },
     "page_types": ["html", "css", "js"],
     "reserved_slugs": ["api", "anita", "static"],
+    "posts": {
+        "collection": "posts",
+        "public_list": "GET /api/posts",
+        "public_single": "GET /api/posts/{slug} (body + sanitized html)",
+        "note": "headless blog; no built-in public pages — templates render /api/posts",
+    },
     "serving": {
         "html": {"url": "/{slug}", "labels": ["sys:head", "any:read"]},
         "css": {"url": "/css/{slug}", "labels": ["any:read"]},

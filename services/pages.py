@@ -6,6 +6,16 @@ from typing import List, Optional
 
 from data import crud, schemas, models
 
+# First path segment names owned by the app/router that a page slug must not
+# shadow: API (/api), static (/static), Studio (/anita), media/files (/media,
+# /file), pages API (/page), PocketBase (/pb, /pb-public), users (/users),
+# agent guide (/agent), public asset routes (/css, /js), plus the legacy blog.
+# Legacy words and 2-segment-only prefixes (admin, login, auth, editor, config,
+# quiz) are NOT reserved — a page may be named those; just note /auth, /config
+# and /quiz themselves are single-segment routes and win over the page catch-all.
+RESERVED_SLUGS = frozenset({"api", "anita", "static"})
+
+
 class PageService:
     def __init__(self, db: Session):
         self.db = db
@@ -35,8 +45,7 @@ class PageService:
         Creates a new page after performing business logic checks.
         """
         # 1. Check for forbidden slugs.
-        forbidden_slugs = {"admin", "api", "login", "static","blog", "anita"}
-        if page_data.slug in forbidden_slugs:
+        if page_data.slug in RESERVED_SLUGS:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"The slug '{page_data.slug}' is a reserved keyword."
@@ -68,18 +77,9 @@ class PageService:
         return updated_page
 
 
-    def update_existing_page_markdown(
-        self, slug: str, page_update_data: schemas.PageMarkdownUpdate
-    ) -> models.Page:
-        """
-        Updates only Markdown fields of an existing page.
-        """
-        db_page = self.get_page_by_slug(slug)
-
-        # FIX: Pass the Pydantic model directly. Do not .model_dump() here.
-        updated_page = crud.update_page(self.db, slug=db_page.slug, page_update=page_update_data)
-        return updated_page
-
+    def find_page_by_slug(self, slug: str) -> Optional[models.Page]:
+        """Gets a page by slug, returning None when it doesn't exist."""
+        return crud.get_page(self.db, slug=slug)
 
     def update_existing_page_html(
         self, slug: str, page_update_data: schemas.PageUpdateHTML

@@ -6,4 +6,5 @@ venv
 *.json
 *.exe
 !default_config.json
+!fixtures/*.db
 /uploads

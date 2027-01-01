@@ -1,0 +1,85 @@
+<div class="page-head">
+  <div>
+    <h1>Collections</h1>
+    <p class="page-sub">PocketBase collections, live. Fields added or changed in the PocketBase dashboard show up here verbatim — Anita never mirrors schema.</p>
+  </div>
+  <div class="toolbar">
+    <a id="col-pb-link" class="btn hidden" href="#" target="_blank" rel="noopener"><i class="fas fa-external-link-alt"></i> Open PocketBase</a>
+    <button id="col-refresh" class="btn" type="button"><i class="fas fa-sync"></i> Refresh</button>
+    <button id="col-new" class="btn btn-primary" type="button"><i class="fas fa-plus"></i> New collection</button>
+  </div>
+</div>
+
+<div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr><th>Collection</th><th>Type</th><th>Fields</th><th>Rules</th><th class="right">Actions</th></tr>
+    </thead>
+    <tbody id="col-body"></tbody>
+  </table>
+</div>
+
+<!-- Builder -->
+<section id="col-builder" class="card hidden" style="margin-top: 1.2rem">
+  <div class="card-head">
+    <div>
+      <h2 id="col-builder-title">New collection</h2>
+      <p class="card-sub" id="col-builder-sub">Creates a PocketBase collection. <code>created</code> / <code>updated</code> autodate fields are added automatically.</p>
+    </div>
+    <button type="button" class="btn btn-sm" id="col-builder-close"><i class="fas fa-times"></i> Close</button>
+  </div>
+
+  <div class="field-row">
+    <div class="field">
+      <label for="col-name">Collection name</label>
+      <input id="col-name" class="input" type="text" placeholder="e.g. cafe_menu" autocomplete="off">
+      <p class="hint">Letters, digits and underscores only. Must not start with <code>_</code>.</p>
+    </div>
+    <div class="field">
+      <label for="col-type">Type</label>
+      <select id="col-type" class="select">
+        <option value="base">Base</option>
+        <option value="auth">Auth (login accounts)</option>
+        <option value="view">View (SQL query)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="field hidden" id="col-view-wrap">
+    <label for="col-view-query">View query (SQL, read-only)</label>
+    <textarea id="col-view-query" class="textarea" rows="3" placeholder="SELECT id, title FROM ..."></textarea>
+    <p class="hint">Views are brittle against schema drift — changing a source column can break the view.</p>
+  </div>
+
+  <div id="col-fields-wrap">
+    <div class="section-title">Fields</div>
+    <div id="col-fields"></div>
+    <div class="toolbar" style="margin-top: 0.4rem">
+      <button type="button" class="btn btn-sm" id="col-add-field"><i class="fas fa-plus"></i> Add field</button>
+      <span class="hint"><code>created</code> / <code>updated</code> are added automatically and are not shown here.</span>
+    </div>
+    <div id="col-removed-note" class="hint hidden" style="margin-top: 0.4rem"></div>
+  </div>
+
+  <hr class="section-divider">
+
+  <div class="section-title">Access rules</div>
+  <p class="hint" style="margin-bottom: 0.6rem">Pick a human word per operation — the PocketBase expression preview updates live. Default is admin-only.</p>
+  <div id="col-rules"></div>
+  <div class="field" id="col-owner-field-wrap" style="max-width: 16rem; margin-top: 0.4rem">
+    <label for="col-owner-field">Owner field (used by the "owner" rule)</label>
+    <input id="col-owner-field" class="input" type="text" value="owner" autocomplete="off">
+  </div>
+
+  <hr class="section-divider">
+
+  <div class="field">
+    <label for="col-indexes">Indexes <span class="hint" id="col-indexes-hint">(optional — one SQL CREATE INDEX per line; added to existing ones)</span></label>
+    <textarea id="col-indexes" class="textarea" rows="2" placeholder="CREATE INDEX `idx_menu_items_category` ON `menu_items` (`category`)"></textarea>
+  </div>
+
+  <div class="modal-actions">
+    <button type="button" class="btn" id="col-builder-cancel">Cancel</button>
+    <button type="button" class="btn btn-primary" id="col-save-btn"><i class="fas fa-save"></i> Save collection</button>
+  </div>
+</section>

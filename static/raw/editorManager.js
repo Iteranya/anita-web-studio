@@ -1,16 +1,46 @@
-// editorManager.js
+// editorManager.js — Alpine component for the raw (Ace) editor.
+// Kinds: html (with preview), css, js. Draft lives in custom.raw_builder.html;
+// Deploy writes the page body and clears the draft.
+
+async function editorFetch(method, url, body) {
+    const opts = { method, credentials: 'same-origin', headers: { Accept: 'application/json' } };
+    if (body !== undefined) {
+        opts.headers['Content-Type'] = 'application/json';
+        opts.body = JSON.stringify(body);
+    }
+    const doFetch = window.csrfFetch || fetch;
+    const response = await doFetch(url, opts);
+    if (!response.ok) {
+        let detail = 'HTTP ' + response.status;
+        try {
+            const payload = await response.json();
+            if (payload && payload.detail) {
+                detail = typeof payload.detail === 'string' ? payload.detail : JSON.stringify(payload.detail);
+            }
+        } catch (e) { /* non-JSON error body */ }
+        throw new Error(detail);
+    }
+    if (response.status === 204) return null;
+    return response.json();
+}
+
 export default (slug, initialData = {}) => ({
     slug: slug,
     isProcessing: false,
     statusText: 'Ready',
     editor: null,
-    
+    pageType: 'html',   // 'html' | 'css' | 'js'
+    pageTitle: '',
+    publicUrl: '',
+    dirty: false,
+    _saving: false,
+
     // Layout State
     leftWidth: 50, // 50/50 split by default
     showPreview: true,
-    dragType: null, // 'horizontal' only now
+    dragType: null, // 'horizontal' only
 
-    // Default Template (Full HTML structure since it's a raw editor)
+    // Starter template for brand-new HTML pages
     defaults: {
         content: `<!DOCTYPE html>
 <html lang="en">
@@ -18,8 +48,8 @@ export default (slug, initialData = {}) => ({
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Page Title</title>
-    <!-- Example: CDN Tailwind -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Example: self-hosted Tailwind (zero network) -->
+    <script src="/static/vendor/tailwind/tailwind.js"></script>
     <style>
         body { background-color: #f3f4f6; }
     </style>
@@ -27,10 +57,6 @@ export default (slug, initialData = {}) => ({
 <body class="p-10">
     <h1 class="text-3xl font-bold text-blue-600">Raw HTML Editor</h1>
     <p class="mt-2 text-gray-600">Edit everything in one file.</p>
-    
-    <script>
-        console.log("Ready");
-    </script>
 </body>
 </html>`
     },
@@ -45,13 +71,13 @@ export default (slug, initialData = {}) => ({
         if (this.showPreview && this.leftWidth > 90) {
             this.leftWidth = 50;
         }
+        if (this.showPreview) this.updatePreview();
     },
 
     startDrag(e) {
         this.dragType = 'horizontal';
         document.body.style.cursor = 'col-resize';
-        // Prevent text selection during drag
-        e.preventDefault(); 
+        e.preventDefault();
     },
 
     stopDrag() {
@@ -61,160 +87,156 @@ export default (slug, initialData = {}) => ({
 
     handleDrag(e) {
         if (this.dragType !== 'horizontal') return;
-
         const container = this.$refs.workspaceContainer;
         if (!container) return;
-
-        const containerRect = container.getBoundingClientRect();
-        
-        // Calculate percentage of total width
-        let newWidth = ((e.clientX - containerRect.left) / containerRect.width) * 100;
-        
-        // Constraints (10% to 90%)
+        const rect = container.getBoundingClientRect();
+        let newWidth = ((e.clientX - rect.left) / rect.width) * 100;
         if (newWidth < 10) newWidth = 10;
         if (newWidth > 90) newWidth = 90;
-        
         this.leftWidth = newWidth;
-        
-        // Trigger resize for Ace to recalculate layout
-        if(this.editor) this.editor.resize();
+        if (this.editor) this.editor.resize();
     },
 
     // ==========================================
-    // INITIALIZATION & SYNC
+    // INITIALIZATION
     // ==========================================
 
     async init() {
-        // Initialize single ACE editor (HTML Mode)
-        // Make sure your HTML has x-ref="mainEditor"
-        this.editor = window.AceService.init(
-            this.$refs.mainEditor, 
-            'html', 
-            this.defaults.content
-        );
-
-        // Bind resize observer to container to fix Ace layout issues
-        new ResizeObserver(() => {
-            this.editor.resize();
-        }).observe(this.$refs.workspaceContainer);
-
-        await this.fetchAndRender();
-    },
-
-    async fetchAndRender() {
+        let page = null;
         try {
-            const response = await this.$api.aina.get(this.slug).execute();
-            
-            // Retrieve from custom.raw_builder.html
-            const savedContent = response.custom?.raw_builder?.html;
-            
-            if (savedContent) {
-                this.editor.setValue(savedContent, -1);
-            }
-
-            this.updatePreview();
-
+            page = await editorFetch('GET', '/api/pages/' + encodeURIComponent(this.slug));
         } catch (error) {
-            console.error("Fetch error:", error);
-            this.$store.notifications.add({ type: 'error', message: 'Failed to load content.' });
+            console.error('Page load failed:', error);
+            this.$store.notifications.error('Failed to load page', error.message || String(error));
         }
+
+        this.pageType = page?.type || 'html';
+        this.pageTitle = page?.title || this.slug;
+        this.publicUrl = (this.pageType === 'css' ? '/css/' : this.pageType === 'js' ? '/js/' : '/') + this.slug;
+
+        const aceMode = { html: 'html', css: 'css', js: 'javascript' }[this.pageType] || 'html';
+        if (this.pageType !== 'html') this.showPreview = false;
+
+        // Content precedence: draft -> deployed body -> starter template.
+        // Never show the starter template on top of an already-deployed page.
+        const draft = page?.custom?.raw_builder?.html;
+        const hasDraft = typeof draft === 'string' && draft.length > 0;
+        const hasBody = typeof page?.html === 'string' && page.html.length > 0;
+        let initial = hasDraft ? draft : (hasBody ? page.html : this.defaults.content);
+        if (!hasDraft && !hasBody) {
+            if (this.pageType === 'css') initial = '/* CSS */\n';
+            if (this.pageType === 'js') initial = '// JavaScript\n';
+        }
+
+        this.editor = window.AceService.init(this.$refs.mainEditor, aceMode, initial);
+        this.editor.session.on('change', () => this.onChange());
+
+        new ResizeObserver(() => { this.editor.resize(); }).observe(this.$refs.workspaceContainer);
+
+        // Warn before leaving with unsaved edits.
+        window.addEventListener('beforeunload', (e) => {
+            if (!this.dirty) return;
+            e.preventDefault();
+            e.returnValue = '';
+        });
+
+        // Ctrl/Cmd+S saves the draft; Ctrl/Cmd+Enter re-renders the preview.
+        window.addEventListener('keydown', (e) => {
+            if (!(e.ctrlKey || e.metaKey)) return;
+            const key = String(e.key).toLowerCase();
+            if (key === 's') {
+                e.preventDefault();
+                this.syncAndRender();
+            } else if (key === 'enter') {
+                e.preventDefault();
+                this.renderPreview();
+            }
+        });
+
+        // Render the preview once on load; after that it only refreshes on demand.
+        this.updatePreview();
     },
 
-    /**
-     * Saves the draft to custom.raw_builder.html
-     * Does NOT update the public facing site (unless you deploy)
-     */
+    onChange() {
+        this.dirty = true;
+        this.statusText = 'Unsaved changes';
+    },
+
+    // Manual preview refresh (toolbar button / Ctrl+Enter) — no auto-render while typing.
+    renderPreview() {
+        if (this.pageType !== 'html') return;
+        this.updatePreview();
+    },
+
+    // ==========================================
+    // SAVE DRAFT (custom.raw_builder.html — not public)
+    // ==========================================
+
     async syncAndRender() {
+        if (this.isProcessing) return;
         this.isProcessing = true;
         this.statusText = 'Saving...';
         const content = this.editor.getValue();
 
         try {
-            // Get current data to preserve other fields if necessary
-            const currentData = await this.$api.aina.get(this.slug).execute();
-            const rawBuilder = currentData.custom?.raw_builder || {};
+            const current = await editorFetch('GET', '/api/pages/' + encodeURIComponent(this.slug));
+            const rawBuilder = current.custom?.raw_builder || {};
 
-            const payload = {
+            await editorFetch('PUT', '/api/pages/' + encodeURIComponent(this.slug) + '/source', {
                 custom: {
                     raw_builder: {
                         ...rawBuilder,
-                        html: content // Saving to the requested path
+                        html: content
                     }
                 }
-            };
-            
-            // Use the API to update the 'custom' metadata field
-            await this.$api.aina.updateHTML().execute(this.slug, payload);
-            
-            this.updatePreview();
-            this.statusText = 'Saved';
+            });
 
+            this.dirty = false;
+            this.statusText = 'Saved';
         } catch (e) {
-            console.error("Sync error", e);
+            console.error('Save failed:', e);
             this.statusText = 'Save Failed';
-            this.$store.notifications.add({ type: 'error', message: 'Failed to save draft.' });
+            this.$store.notifications.error('Save failed', e.message || String(e));
         } finally {
             this.isProcessing = false;
         }
     },
 
     updatePreview() {
-        const content = this.editor.getValue();
-        if (this.$refs.previewFrame) {
-            // Direct injection since it is a raw editor
-            this.$refs.previewFrame.srcdoc = content;
-        }
+        if (this.pageType !== 'html') return;
+        if (!this.$refs.previewFrame) return;
+        this.$refs.previewFrame.srcdoc = this.editor.getValue();
     },
 
     // ==========================================
-    // DEPLOYMENT
+    // DEPLOY (writes the page body — public)
     // ==========================================
 
-    /**
-     * Pushes the current Editor content directly to the public URL.
-     */
     async deployHtml() {
+        if (this.isProcessing) return;
+        if (this.dirty && !confirm('Deploy will publish the current editor content. Continue?')) return;
+
         this.isProcessing = true;
         this.statusText = 'Deploying...';
 
         try {
-            const productionHtml = this.editor.getValue();
+            const content = this.editor.getValue();
+            const current = await editorFetch('GET', '/api/pages/' + encodeURIComponent(this.slug));
+            const custom = { ...(current.custom || {}) };
+            delete custom.raw_builder; // the deployed body is the source of truth now
 
-            // Direct update of the main HTML body
-            await this.$api.aina.updateHTML().execute(this.slug, { 
-                html: productionHtml 
-            });
-            
-            this.$store.notifications.add({
-                type: 'success',
-                title: 'Deployed',
-                message: 'Site updated successfully.'
-            });
+            await editorFetch('PUT', '/api/pages/' + encodeURIComponent(this.slug) + '/source', { html: content });
+            await editorFetch('PUT', '/api/pages/' + encodeURIComponent(this.slug) + '/source', { custom });
+
+            this.dirty = false;
             this.statusText = 'Deployed';
-
+            this.$store.notifications.success('Deployed', 'Published to ' + this.publicUrl);
         } catch (error) {
-            console.error("Deploy error:", error);
-            this.$store.notifications.add({ type: 'error', message: 'Deployment failed.' });
+            console.error('Deploy failed:', error);
             this.statusText = 'Error';
+            this.$store.notifications.error('Deploy failed', error.message || String(error));
         } finally {
             this.isProcessing = false;
-        }
-    },
-
-    // ==========================================
-    // UTILS
-    // ==========================================
-
-    async copyPrompt() {
-        try {
-            const content = this.editor.getValue();
-            const prompt = `Current HTML/CSS/JS Code:\n\n${content}\n\nTask: [Describe your change]`;
-            
-            await navigator.clipboard.writeText(prompt);
-            this.$store.notifications.add({ type: 'success', message: 'Prompt copied!' });
-            
-        } catch (err) {
-            console.error('Failed to copy', err);
         }
     }
 });

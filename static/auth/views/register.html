@@ -1,62 +1,63 @@
-<div
-    x-data="authManager"
-    x-init="mode='register'; init()"
-    class="glass-panel rounded-3xl p-8 sm:p-10 shadow-2xl w-full"
->
+<div class="glass-panel rounded-3xl p-8 sm:p-10 shadow-2xl w-full" data-auth-view="register">
+
     <div class="text-center mb-6">
         <h1 class="text-2xl font-bold text-slate-800">Create Account</h1>
         <p class="text-slate-500 text-sm mt-1">Join the Anita CMS platform</p>
     </div>
 
-    <!-- Alert -->
-    <div x-show="error" x-collapse class="mb-6">
+    <!-- Error Alert -->
+    <div id="auth-error" class="hidden mb-6">
         <div class="bg-red-50 border border-red-100 text-red-600 px-4 py-3 rounded-xl text-sm flex items-center gap-3">
             <i class="fas fa-exclamation-circle"></i>
-            <span x-text="error"></span>
+            <span id="auth-error-text"></span>
         </div>
     </div>
-    
-    <div x-show="success" x-collapse class="mb-6">
+
+    <!-- Success Alert -->
+    <div id="auth-success" class="hidden mb-6">
         <div class="bg-green-50 border border-green-100 text-green-700 px-4 py-3 rounded-xl text-sm flex items-center gap-3">
             <i class="fas fa-check-circle"></i>
             <span>Account created! Redirecting...</span>
         </div>
     </div>
 
-    <form @submit.prevent="register" class="space-y-4">
-        
+    <form id="auth-form" class="space-y-4">
+
         <div class="relative group">
             <i class="fas fa-id-card absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
-            <input type="text" x-model="displayName" placeholder="Display Name" class="w-full pl-11 pr-4 py-3.5 rounded-xl border border-slate-200 bg-white/50 focus:bg-white focus:ring-2 focus:ring-anita-500/20 focus:border-anita-500 outline-none transition-all">
+            <input type="text" name="display_name" id="display_name" placeholder="Display Name" autocomplete="name"
+                class="w-full pl-11 pr-4 py-3.5 rounded-xl border border-slate-200 bg-white/50 focus:bg-white focus:ring-2 focus:ring-anita-500/20 focus:border-anita-500 outline-none transition-all">
         </div>
 
         <div class="relative group">
             <i class="fas fa-user absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
-            <input type="text" x-model="username" required placeholder="Username *" class="w-full pl-11 pr-4 py-3.5 rounded-xl border border-slate-200 bg-white/50 focus:bg-white focus:ring-2 focus:ring-anita-500/20 focus:border-anita-500 outline-none transition-all">
+            <input type="text" name="username" id="username" required placeholder="Username *" autocomplete="username"
+                class="w-full pl-11 pr-4 py-3.5 rounded-xl border border-slate-200 bg-white/50 focus:bg-white focus:ring-2 focus:ring-anita-500/20 focus:border-anita-500 outline-none transition-all">
         </div>
 
         <div class="relative group">
             <i class="fas fa-key absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
-            <input type="password" x-model="password" required minlength="8" placeholder="Password (min 8 chars) *" class="w-full pl-11 pr-4 py-3.5 rounded-xl border border-slate-200 bg-white/50 focus:bg-white focus:ring-2 focus:ring-anita-500/20 focus:border-anita-500 outline-none transition-all">
+            <input type="password" name="password" id="password" required minlength="8" placeholder="Password (min 8 chars) *" autocomplete="new-password"
+                class="w-full pl-11 pr-4 py-3.5 rounded-xl border border-slate-200 bg-white/50 focus:bg-white focus:ring-2 focus:ring-anita-500/20 focus:border-anita-500 outline-none transition-all">
         </div>
 
         <div class="relative group">
             <i class="fas fa-check-double absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
-            <input type="password" x-model="confirmPassword" required minlength="8" placeholder="Confirm Password *" class="w-full pl-11 pr-4 py-3.5 rounded-xl border border-slate-200 bg-white/50 focus:bg-white focus:ring-2 focus:ring-anita-500/20 focus:border-anita-500 outline-none transition-all">
+            <input type="password" name="confirm_password" id="confirm_password" required minlength="8" placeholder="Confirm Password *" autocomplete="new-password"
+                class="w-full pl-11 pr-4 py-3.5 rounded-xl border border-slate-200 bg-white/50 focus:bg-white focus:ring-2 focus:ring-anita-500/20 focus:border-anita-500 outline-none transition-all">
         </div>
 
-        <button 
-            type="submit" 
-            :disabled="loading || success"
+        <button
+            type="submit"
+            id="auth-submit"
             class="w-full bg-gradient-to-r from-anita-600 to-anita-500 hover:from-anita-500 hover:to-anita-400 text-white font-bold py-3.5 rounded-xl shadow-lg mt-2 transition-all disabled:opacity-70 disabled:cursor-not-allowed"
         >
-            <span x-show="!loading && !success">Create Account</span>
-            <span x-show="loading"><i class="fas fa-circle-notch fa-spin mr-2"></i> Processing...</span>
-            <span x-show="success"><i class="fas fa-check mr-2"></i> Done</span>
+            <span data-idle>Create Account</span>
+            <span data-busy class="hidden"><i class="fas fa-circle-notch fa-spin mr-2"></i> Processing...</span>
         </button>
     </form>
 
     <div class="mt-6 pt-6 border-t border-slate-200/60 text-center text-sm text-slate-500">
-        Already have an account? <a href="/auth/login" hx-boost="true" class="text-anita-600 font-bold hover:underline">Sign In</a>
+        Already have an account? <a href="/anita/auth/login" class="text-anita-600 font-bold hover:underline">Sign In</a>
     </div>
 </div>

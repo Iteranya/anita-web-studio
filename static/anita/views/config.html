@@ -1,125 +1,121 @@
-<h1 class="text-xl font-bold mb-6">System Configuration</h1>
-
-<form id="cfg-form" class="space-y-8 max-w-2xl" onsubmit="return false">
+<form id="cfg-form" onsubmit="return false">
+  <div class="page-head">
+    <div>
+      <h1>Settings</h1>
+      <p class="page-sub">Site configuration, integrations and PocketBase.</p>
+    </div>
+    <div class="toolbar">
+      <span class="save-ok hidden" id="cfg-saved"><i class="fas fa-check"></i> Saved</span>
+      <button id="cfg-save" type="button" class="btn btn-primary"><i class="fas fa-save"></i> Save settings</button>
+    </div>
+  </div>
 
   <!-- PocketBase -->
-  <fieldset class="border rounded-lg p-4">
-    <legend class="text-sm font-bold text-gray-700 px-2">PocketBase</legend>
-    <div class="grid grid-cols-1 gap-3">
+  <section class="card">
+    <div class="card-head">
       <div>
-        <label class="block text-xs font-medium text-gray-600 mb-1">PB URL</label>
-        <input id="cfg-pb-url" type="url" class="w-full border rounded px-3 py-2 text-sm" placeholder="https://db.example.com/">
-      </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs font-medium text-gray-600 mb-1">Admin Email</label>
-          <input id="cfg-pb-email" type="email" class="w-full border rounded px-3 py-2 text-sm">
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-gray-600 mb-1">Admin Password</label>
-          <input id="cfg-pb-password" type="password" class="w-full border rounded px-3 py-2 text-sm" placeholder="Kosongkan = tidak diubah">
-        </div>
+        <h2>PocketBase</h2>
+        <p class="card-sub">Data &amp; media backend. Managed = Anita runs a local PocketBase; External = attach to an existing instance.</p>
       </div>
     </div>
-  </fieldset>
 
-  <!-- Midtrans -->
-    <!-- Midtrans -->
-  <fieldset class="border rounded-lg p-4">
-    <legend class="text-sm font-bold text-gray-700 px-2">Midtrans</legend>
-    <div class="grid grid-cols-1 gap-3">
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs font-medium text-gray-600 mb-1">Server Key</label>
-          <input id="cfg-midtrans-key" type="text" class="w-full border rounded px-3 py-2 text-sm">
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-gray-600 mb-1">Merchant ID</label>
-          <input id="cfg-midtrans-merchant" type="text" class="w-full border rounded px-3 py-2 text-sm">
-        </div>
-      </div>
-      <div class="flex items-center gap-3">
-        <label class="flex items-center gap-2 text-sm">
-          <input id="cfg-midtrans-production" type="checkbox"> Production Mode
-        </label>
-      </div>
-      <div>
-        <label class="block text-xs font-medium text-gray-600 mb-1">Notification URL</label>
-        <input id="cfg-midtrans-notify" type="url" class="w-full border rounded px-3 py-2 text-sm" placeholder="https://...">
-      </div>
-
-      <!-- Payment Pipeline Configuration -->
-      <hr class="my-1 border-gray-200">
-      <p class="text-xs text-gray-500 -mb-1">Payment Pipeline</p>
-      <div>
-        <label class="block text-xs font-medium text-gray-600 mb-1">Order ID Prefix</label>
-        <input id="cfg-midtrans-order-prefix" type="text" class="w-full border rounded px-3 py-2 text-sm" placeholder="ORD-">
-        <p class="text-xs text-gray-400 mt-1">e.g. ORD-, ACCA-, WDY-</p>
-      </div>
-      <div class="grid grid-cols-3 gap-3">
-        <div>
-          <label class="block text-xs font-medium text-gray-600 mb-1">User Collection</label>
-          <input id="cfg-midtrans-user-collection" type="text" class="w-full border rounded px-3 py-2 text-sm" placeholder="users">
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-gray-600 mb-1">Transaction Collection</label>
-          <input id="cfg-midtrans-txn-collection" type="text" class="w-full border rounded px-3 py-2 text-sm" placeholder="transactions">
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-gray-600 mb-1">Registration Collection</label>
-          <input id="cfg-midtrans-reg-collection" type="text" class="w-full border rounded px-3 py-2 text-sm" placeholder="registrations">
-        </div>
-      </div>
-    </div>
-  </fieldset>
-
-
-  <!-- AI -->
-  <fieldset class="border rounded-lg p-4">
-    <legend class="text-sm font-bold text-gray-700 px-2">AI</legend>
-    <div class="grid grid-cols-1 gap-3">
-      <div>
-        <label class="block text-xs font-medium text-gray-600 mb-1">API Endpoint</label>
-        <input id="cfg-ai-endpoint" type="url" class="w-full border rounded px-3 py-2 text-sm">
-      </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs font-medium text-gray-600 mb-1">Base LLM</label>
-          <input id="cfg-base-llm" type="text" class="w-full border rounded px-3 py-2 text-sm">
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-gray-600 mb-1">Temperature</label>
-          <input id="cfg-temperature" type="number" step="0.1" min="0" max="2" class="w-full border rounded px-3 py-2 text-sm">
-        </div>
-      </div>
-      <div>
-        <label class="block text-xs font-medium text-gray-600 mb-1">API Key</label>
-        <input id="cfg-ai-key" type="password" class="w-full border rounded px-3 py-2 text-sm" placeholder="Kosongkan = tidak diubah">
-      </div>
-      <div>
-        <label class="block text-xs font-medium text-gray-600 mb-1">System Note</label>
-        <textarea id="cfg-system-note" rows="3" class="w-full border rounded px-3 py-2 text-sm"></textarea>
-      </div>
-    </div>
-  </fieldset>
-
-  <!-- Theme -->
-  <fieldset class="border rounded-lg p-4">
-    <legend class="text-sm font-bold text-gray-700 px-2">Tampilan</legend>
-    <div>
-      <label class="block text-xs font-medium text-gray-600 mb-1">Theme</label>
-      <select id="cfg-theme" class="w-full border rounded px-3 py-2 text-sm">
-        <option value="default">Default</option>
-        <option value="dark">Dark</option>
-        <option value="light">Light</option>
+    <div class="field" style="max-width: 24rem">
+      <label for="cfg-pb-mode">Mode</label>
+      <select id="cfg-pb-mode" class="select">
+        <option value="managed">Managed — local PocketBase run by Anita</option>
+        <option value="external">External — connect to an existing PocketBase</option>
       </select>
     </div>
-  </fieldset>
 
-  <button id="cfg-save" type="button"
-          class="bg-slate-900 text-white px-6 py-2 rounded text-sm hover:bg-slate-800 transition">
-    💾 Simpan Konfigurasi
-  </button>
+    <div id="cfg-pb-managed" class="pb-managed">
+      <div class="pb-status-line">
+        <span id="cfg-pb-status-dot" class="status-dot"></span>
+        <span id="cfg-pb-status-text">Checking status…</span>
+      </div>
+      <div id="cfg-pb-version" class="pb-version"></div>
+      <div class="pb-actions">
+        <button type="button" id="cfg-pb-download" class="btn btn-sm hidden"><i class="fas fa-download"></i> Download PocketBase</button>
+        <button type="button" id="cfg-pb-restart" class="btn btn-sm"><i class="fas fa-sync"></i> Restart</button>
+        <a id="cfg-pb-open" href="#" target="_blank" rel="noopener" class="btn btn-sm"><i class="fas fa-external-link-alt"></i> Open dashboard</a>
+        <button type="button" id="cfg-pb-reveal" class="btn btn-sm"><i class="fas fa-key"></i> Reveal credentials</button>
+        <button type="button" id="cfg-pb-reset" class="btn btn-sm"><i class="fas fa-rotate"></i> Reset credentials</button>
+      </div>
+      <div id="cfg-pb-revealed" class="pb-revealed hidden"></div>
+    </div>
+
+    <div id="cfg-pb-external" class="hidden">
+      <div class="field-row">
+        <div class="field">
+          <label for="cfg-pb-url">PocketBase URL</label>
+          <input id="cfg-pb-url" class="input" type="url" placeholder="https://db.example.com/">
+        </div>
+        <div class="field">
+          <label for="cfg-pb-email">Admin email</label>
+          <input id="cfg-pb-email" class="input" type="email" autocomplete="off">
+        </div>
+      </div>
+      <div class="field" style="max-width: 24rem">
+        <label for="cfg-pb-password">Admin password</label>
+        <input id="cfg-pb-password" class="input" type="password" placeholder="Leave blank = unchanged" autocomplete="new-password">
+      </div>
+    </div>
+
+    <div class="toolbar" style="margin-bottom: 0.9rem">
+      <button type="button" id="cfg-pb-test" class="btn btn-sm"><i class="fas fa-plug"></i> Test connection</button>
+      <span id="cfg-pb-test-result" class="hint"></span>
+    </div>
+
+    <hr class="section-divider">
+
+    <div class="field-row">
+      <div class="field">
+        <label for="cfg-pb-public-url">Public URL <span class="hint">(browser-facing; empty = derive)</span></label>
+        <input id="cfg-pb-public-url" class="input" type="url" placeholder="https://db.example.com">
+      </div>
+      <div class="field">
+        <label for="cfg-pb-port">Local port <span class="hint">(managed only · paired with CMS port + 1000)</span></label>
+        <input id="cfg-pb-port" class="input" type="number" min="1024" max="65535">
+      </div>
+    </div>
+    <label class="check">
+      <input type="checkbox" id="cfg-pb-public-proxy">
+      <span>Public proxy <code>/pb-public</code> — anonymous requests forwarded to PocketBase (its API rules still apply)</span>
+    </label>
+  </section>
+
+  <!-- Security -->
+  <section class="card">
+    <div class="card-head"><div><h2>Security</h2></div></div>
+    <label class="check">
+      <input type="checkbox" id="cfg-allow-registration">
+      <span>Allow public registration at <code>/anita/auth/register</code></span>
+    </label>
+    <p class="hint" style="margin-top: 0.35rem">Default off. When enabled, new accounts get the <code>viewer</code> role.</p>
+  </section>
+
+  <!-- Appearance -->
+  <section class="card">
+    <div class="card-head"><div><h2>Appearance</h2><p class="card-sub">Theme and the site favicon. The favicon is served at <code>/favicon.ico</code> and used by the Studio &amp; auth pages.</p></div></div>
+    <div class="field-row">
+      <div class="field" style="max-width: 24rem">
+        <label for="cfg-theme">Theme</label>
+        <select id="cfg-theme" class="select">
+          <option value="default">Default</option>
+          <option value="dark">Dark</option>
+          <option value="light">Light</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="cfg-favicon">Favicon <span class="hint">(URL or /media/… path; empty = built-in default)</span></label>
+        <div class="favicon-row">
+          <img id="cfg-favicon-preview" class="favicon-preview" src="/static/assets/favicon.ico" alt="Favicon preview">
+          <input id="cfg-favicon" class="input" type="text" placeholder="/media/… or https://…" autocomplete="off">
+          <label class="btn btn-sm" for="cfg-favicon-upload" title="Upload an image to the media library"><i class="fas fa-upload"></i> Upload</label>
+          <input id="cfg-favicon-upload" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden">
+          <button id="cfg-favicon-reset" type="button" class="btn btn-sm" title="Use the built-in default"><i class="fas fa-rotate-left"></i> Default</button>
+        </div>
+        <p class="hint">Uploads go to the media library (PocketBase) and are re-encoded automatically. Square PNG works best; click <b>Save settings</b> to apply.</p>
+      </div>
+    </div>
+  </section>
 </form>
-
-<script src="/static/anita/js/configManager.js"></script>

@@ -1,0 +1,96 @@
+{
+  "name": "Anita Blog",
+  "description": "The Anita showcase site — home, headless blog index + article page, about, theme CSS, markdown posts and media.",
+  "media": [
+    {
+      "filename": "3f0a1060d1374516b113bc7f48dfa6d8.webp",
+      "original_name": "anita_4f6fd1.png",
+      "friendly_name": "",
+      "description": "",
+      "size": 180660,
+      "format": "webp",
+      "content_type": "image/webp",
+      "asset": "media/3f0a1060d1374516b113bc7f48dfa6d8.webp"
+    },
+    {
+      "filename": "aeed3795cb69448ea778a54122428c8a.webp",
+      "original_name": "anitachan_8e2bc9.png",
+      "friendly_name": "",
+      "description": "",
+      "size": 103490,
+      "format": "webp",
+      "content_type": "image/webp",
+      "asset": "media/aeed3795cb69448ea778a54122428c8a.webp"
+    },
+    {
+      "filename": "cd301a7f1a734096864f6e136fd8d381.webp",
+      "original_name": "anitacms_cr.png",
+      "friendly_name": "",
+      "description": "",
+      "size": 41062,
+      "format": "webp",
+      "content_type": "image/webp",
+      "asset": "media/cd301a7f1a734096864f6e136fd8d381.webp"
+    }
+  ],
+  "posts": [
+    {
+      "title": "Hi, I'm Anita~",
+      "slug": "hi-im-anita",
+      "excerpt": "The mascot, the studio, and the loud opinion about your bundle size — allow me to introduce myself.",
+      "body": "Hello, hello! Welcome to my little corner of the web. I'm **Anita** — the mascot, the soul, and the reason the README has opinions.\n\nIf you're new here: I'm the personification of **Anita CMS**, a self-hosted web studio that believes a website is something you *build*, not something you assemble from four hundred npm packages and a prayer.\n\n## What I actually am\n\n- A way to write **plain HTML pages** and have them served at `/{slug}` — CSS and JS asset pages live at `/css/{slug}` and `/js/{slug}`.\n- A studio with a tiny admin: **Pages, Posts, Structure, Media, Collections, Records, Users & Roles, Settings**. Plain HTML, plain CSS, vanilla JS. No framework, no bundler, no hydration error.\n- A **PocketBase** enjoyer: media, blog posts, collections and records all live there. Managed mode runs a pinned 0.40.6 binary, verified by sha256, loopback-only. Yes, I have good taste.\n\n## What I'm not\n\nI'm not a CMS for clients to poke at. I'm not a plugin marketplace. I'm not a page builder with forty-seven gradient presets. And I will never, ever ask you to \"upgrade your webpack config\".\n\n> Websites are art. HTML was never broken. React just told you it was.\n\n## And yes — AI, too\n\nWe got an AI feature, and it's delightfully simple: **`GET /api/agent`** returns a full markdown guide for AI assistants building a site through the API (auth + CSRF, pages, posts, media, PocketBase data & schema, rules, gotchas), and **`GET /api/agent.json`** returns the same as structured JSON. Point your assistant at it and it can drive the whole studio — or just read it yourself, it's a nice map.\n\n## About the face\n\nThe art? That's by **Yozzun** — [vgen.co/yozzun](https://vgen.co/yozzun), go say hi. The one who wrote my code is **Artes**, who thinks software should be built like solid oak furniture instead of IKEA scaffolding.\n\nSo poke around: read the [blog](/blog), meet me on the [about page](/about), or open the [Studio](/anita) and make something of your own. It's small and it's mine. I'm quite proud of it.\n\n— *Anita* 💙",
+      "cover": "/media/aeed3795cb69448ea778a54122428c8a.webp",
+      "status": "published",
+      "published_at": "2027-01-01 14:45:15.996Z",
+      "author": "Anita",
+      "tags": [
+        "anita",
+        "intro"
+      ]
+    },
+    {
+      "title": "Your website does not need a JavaScript framework",
+      "slug": "websites-dont-need-js-frameworks",
+      "excerpt": "HTML was never broken. React just told you it was — and then sold you a router for your contact form.",
+      "body": "I need to get something off my chest. This site you're reading? It's HTML. Real, plain HTML, served from a database in a single file, with a stylesheet and about ten lines of vanilla JavaScript to list posts. It loads instantly. It has no build step. It will still work in five years.\n\nAnd yet, somewhere along the way, we decided that was *primitive*.\n\n## Listen\n\nI don't *hate* JavaScript. JavaScript is fine! It's the language of the web, I use it here, I love the DOM. What I hate is being told that a **brochure site needs a virtual DOM**, that a blog needs a **client-side router**, and that a business portfolio needs **four megabyte of framework** to render a button.\n\nThe pitch goes: \"the web is broken, your tools are bad, buy our abstraction.\" But the web wasn't broken. HTML and CSS were doing their jobs — quietly, fast, accessible. Then we invented the problem so we could sell the cure.\n\n## The receipts\n\n1. **Memory.** Your laptop fan spins up on five tabs because every tab is running an interpreter inside an interpreter inside Chromium.\n2. **Rot.** A library is deprecated two months after launch. What was \"modern\" in the tutorial is a CVE by the time you ship.\n3. **\"Works everywhere.\"** They wrap Chromium in a trench coat and call it a desktop app. That's not a native app — that's a browser in disguise, and the disguise isn't very good.\n4. **Dependencies.** A \"small\" starter kit has 500 modules. A hello world is 50 MB. For a *hello world*.\n\n## What I do instead\n\n- **HTML first.** A page is a document. It should stand on its own — readable, indexable, viewable when JavaScript fails. Progressive enhancement is not a chore, it's manners.\n- **Vanilla JS when it earns its place.** Fetching `/api/posts` and building cards? Ten lines. No hooks, no store, no provider, no suspense.\n- **PocketBase for data.** Real API, real database, one binary. Superuser-only writes, public reads with rules — your client doesn't touch the database and never will.\n- **Vanilla CSS.** No compiler needed if you write it yourself. One plain stylesheet, zero purge config, and you always know which class is doing what.\n\n## The point\n\nI'm not yelling at you if you like your tools. I'm yelling at the **enshittification** — the hype cycle that tells small websites they need industrial machinery, and then calls a 404 page \"an app\".\n\nIf you're building a small, beautiful, fast thing: you probably don't need a framework. You need a text editor, a browser, and the confidence to write `<h1>`.\n\nThat's it. That's the post. Now go view-source on this page — it's all right there. 💙",
+      "cover": "/media/3f0a1060d1374516b113bc7f48dfa6d8.webp",
+      "status": "published",
+      "published_at": "2027-01-01 14:45:16.041Z",
+      "author": "Anita",
+      "tags": [
+        "web",
+        "standards",
+        "opinion"
+      ]
+    },
+    {
+      "title": "PocketBase is my backend now (and I'm not sorry)",
+      "slug": "pocketbase-is-my-backend-now",
+      "excerpt": "One binary, a real REST API, and collections that live where the data lives. Anita only keeps pages, users and roles.",
+      "body": "People ask me where things live. Let me draw the map.\n\n## Anita's SQLite (`anita.db`)\n\nSmall, focused, precious:\n\n- **Pages** — the HTML / CSS / JS documents you write, with labels (`any:read`, `sys:head`, `sys:home`, `main:<group>`, `<role>:<verb>`)\n- **Users & roles** — the people who log in to the Studio and what they're allowed to do\n- **Settings** — a handful of key/value pairs\n\nThat's it. That's the whole database. No CMS kitchen sink.\n\n## PocketBase (`pb_data/`)\n\nEverything that multiplexes like *data*:\n\n- **`media`** — the image library. Uploads are processed in memory (webp with alpha, JPEG without), re-encoded at quality 80, stored under opaque uuid names, served through PocketBase. Public can read; only Anita's service account can write.\n- **`posts`** — this blog! Reserved collection with `title`, `slug` (unique), `excerpt`, `body` (raw markdown), `cover`, `status` (`draft` / `published`), `published_at`, `author`, `tags`. Same rules: public reads only published, writes are superuser-only.\n- **Your own collections** — built right from the Studio's Collections view. Base, auth and view collections, human-word rules (`admin`, `public`, `owner`, custom expression), relations by name, indexes, field types — all verified against the real 0.40.6 API, not against a README from 2023.\n- **Records** — a tiny records browser in the Studio. List, sort, filter with PocketBase syntax, create, edit, delete. No dashboard hopping required (though the dashboard is still there if you're feeling nostalgic).\n\n## Why does this make me smug?\n\nBecause nothing is stored twice. Media isn't in SQLite. Posts aren't in SQLite. When you change a collection in the PocketBase dashboard, my Collections view just... shows it, because there is **no schema mirror**. I read the live schema every time. That's it. That's the architecture.\n\nAnd the whole thing runs from one pinned binary — **0.40.6**, downloaded by the Studio on demand, checksum-verified against `src/pb_manifest.py`, listening on loopback only. Your database doesn't even face the internet. It's the one backend I actual *trust* to sit quietly in the corner and work.\n\n## The API is nothing to be scared of\n\n- `GET /api/posts` — published posts, newest first\n- `GET /api/posts/{slug}` — metadata, markdown `body`, and server-rendered, sanitized `html` (yes, I sanitize it with `nh3`; I'm not a monster)\n- `GET /api/pb/collections` and `/api/pb/collections/{c}/records` — data API gated by `pb:access`\n- `/api/pb/meta`, `/api/pb/collections/{name}` — schema API gated by `pb:schema`\n\nSo no, I'm not sorry. PocketBase carries the data. I carry the art. And the Studio is the door between them. 💙",
+      "cover": "/media/3f0a1060d1374516b113bc7f48dfa6d8.webp",
+      "status": "published",
+      "published_at": "2027-01-01 14:45:16.065Z",
+      "author": "Anita",
+      "tags": [
+        "pocketbase",
+        "architecture"
+      ]
+    },
+    {
+      "title": "How this blog works (it's headless and it's simple)",
+      "slug": "how-this-blog-works",
+      "excerpt": "No theme folder, no plugin marketplace, no Gutenberg. A collection, a markdown editor, and a page that asks /api/posts.",
+      "body": "Since you're reading this on a page somebody wrote, let me show you how the sausage is made — there are about four ingredients.\n\n## 1. The posts collection\n\nA reserved PocketBase collection called `posts` is created (and additively repaired) when Anita boots in managed mode. Fields: `title`, `slug`, `excerpt`, `body` (markdown), `cover`, `status`, `published_at`, `author`, `tags`.\n\nPublic read rule: `status = \"published\"`. Writes: superuser only — i.e. only through the Studio, never from a browser.\n\n## 2. The markdown editor\n\nIn the Studio at `/anita/posts` there's a plain textarea with a tiny toolbar and a live preview. The preview calls:\n\n```http\nPOST /api/markdown/preview\nContent-Type: application/json\n\n{\"markdown\": \"# Hello\\n\\n**bold**\"}\n```\n\nand the server answers `{\"html\": \"<h1>Hello</h1>...\"}` — rendered with Python-Markdown and sanitized with `nh3`. No scripts, no `javascript:` links, no `onerror` attributes. Same renderer that serves the public API.\n\n## 3. The headless API\n\n```http\nGET /api/posts               → {\"items\":[{slug,title,excerpt,cover,published_at,author,tags}], ...}\nGET /api/posts/{slug}        → {..., \"body\":\"# markdown...\", \"html\":\"<h1>...\"}\n```\n\nDrafts are simply invisible: they never show up in the list, and `/api/posts/{slug}` answers 404. No \"preview token\" dance.\n\n## 4. The page you're looking at\n\nThis site is just pages in Anita's SQLite. The blog index page fetches `/api/posts` and builds cards with vanilla JS:\n\n```js\nconst data = await (await fetch('/api/posts?perPage=50')).json();\ndocument.getElementById('posts').innerHTML = data.items.map(p =>\n  `<article><a href=\"/article?slug=${encodeURIComponent(p.slug)}\">${p.title}</a></article>`\n).join('');\n```\n\nAnd the article page reads `?slug=`, fetches `/api/posts/{slug}`, and drops `p.html` (already sanitized server-side) into the article body.\n\nThat's the whole \"blog engine\". No theme folder. No plugin marketplace. No Gutenberg. No React. Just a database, a markdown renderer, and a page that knows how to ask for JSON.\n\nHeadless isn't a buzzword here — it's just good separation: **Anita owns the data, the template owns the looks.** And this template is plain HTML too, obviously. 💙",
+      "cover": "/media/aeed3795cb69448ea778a54122428c8a.webp",
+      "status": "published",
+      "published_at": "2027-01-01 14:45:16.087Z",
+      "author": "Anita",
+      "tags": [
+        "meta",
+        "api",
+        "blog"
+      ]
+    }
+  ]
+}

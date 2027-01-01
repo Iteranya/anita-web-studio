@@ -1,4 +1,5 @@
 import json
+import os
 from sqlalchemy.orm import Session
 from data import models, schemas
 from .users import save_role
@@ -34,9 +35,10 @@ def seed_default_pages(db: Session):
         print(f"Error seeding pages: {e}")
 
 def seed_initial_settings(db: Session, json_path: str = "default_config.json"):
-    if db.query(models.Setting).filter_by(key="system_note").first():
+    if db.query(models.Setting).count() > 0:
         return
-    print("No settings found. Seeding defaults.")
+    if not os.path.exists(json_path):
+        return
     try:
         with open(json_path, "r") as f:
             default_settings = json.load(f)

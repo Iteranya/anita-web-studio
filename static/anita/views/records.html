@@ -1,0 +1,78 @@
+<div class="page-head">
+  <div>
+    <h1>Records</h1>
+    <p class="page-sub">Browse and edit rows in your PocketBase collections. Columns and form fields follow the live schema.</p>
+  </div>
+  <div class="toolbar">
+    <button id="rec-refresh" class="btn" type="button"><i class="fas fa-sync"></i> Refresh</button>
+    <button id="rec-new" class="btn btn-primary" type="button" disabled><i class="fas fa-plus"></i> New record</button>
+  </div>
+</div>
+
+<div class="card rec-controls">
+  <div class="field-row" style="margin-bottom: 0">
+    <div class="field" style="margin-bottom: 0">
+      <label for="rec-collection">Collection</label>
+      <select id="rec-collection" class="select"></select>
+      <p class="hint" id="rec-collection-meta"></p>
+    </div>
+    <div class="field" style="margin-bottom: 0">
+      <label for="rec-filter">Filter <span class="hint">(PocketBase syntax — e.g. <code>title ~ "menu" &amp;&amp; price &gt; 100</code>)</span></label>
+      <div class="rec-filter-row">
+        <input id="rec-filter" class="input" type="text" placeholder='status = "published"' autocomplete="off">
+        <button id="rec-apply-filter" class="btn" type="button">Apply</button>
+        <button id="rec-clear-filter" class="btn" type="button">Clear</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="rec-meta-row">
+  <span id="rec-summary" class="hint"></span>
+  <span class="toolbar" style="gap: 0.4rem">
+    <label for="rec-perpage" class="hint" style="margin: 0">Rows</label>
+    <select id="rec-perpage" class="select rec-perpage">
+      <option value="10">10</option>
+      <option value="25" selected>25</option>
+      <option value="50">50</option>
+      <option value="100">100</option>
+    </select>
+  </span>
+</div>
+
+<div class="table-wrap">
+  <table class="table rec-table" id="rec-table">
+    <thead id="rec-head"></thead>
+    <tbody id="rec-body"></tbody>
+  </table>
+</div>
+
+<div id="rec-pager" class="rec-pager"></div>
+
+<!-- Record create / edit modal -->
+<div id="rec-modal" class="modal-overlay hidden" aria-hidden="true">
+  <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="rec-modal-title">
+    <h2 class="modal-title" id="rec-modal-title">New record</h2>
+    <div id="rec-error" class="alert alert-error hidden" style="margin-bottom: 0.8rem">
+      <i class="fas fa-exclamation-triangle"></i><span id="rec-error-text"></span>
+    </div>
+    <form id="rec-form" autocomplete="off">
+      <div id="rec-fields"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close="rec-modal">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="rec-save-btn"><i class="fas fa-save"></i> Save record</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Record raw JSON modal -->
+<div id="rec-json-modal" class="modal-overlay hidden" aria-hidden="true">
+  <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="rec-json-title">
+    <h2 class="modal-title" id="rec-json-title">Record</h2>
+    <pre id="rec-json" class="rec-json"></pre>
+    <div class="modal-actions">
+      <button type="button" class="btn" data-close="rec-json-modal">Close</button>
+    </div>
+  </div>
+</div>

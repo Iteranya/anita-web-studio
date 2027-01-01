@@ -7,75 +7,79 @@ from fastapi.responses import FileResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
 from data.database import get_db
-from services.users import UserService
-from src.dependencies import get_current_user
-from data.schemas import CurrentUser
-
-from services.media import (
-    MediaService,
-    configure_media_from_db,
-    InvalidFileNameError,
-    FileNotFoundError,
-    ImageProcessingError,
-    PocketBaseUnreachableError,
+from data.schemas import CurrentUser, sanitize_text
+from services.config import ConfigService
+from services.media import MediaService, ImageProcessingError, MAX_MEDIA_BYTES
+from services.pocketbase import (
+    PocketBaseError,
+    PocketBaseNotConfigured,
+    PocketBaseNotFound,
+    PocketBaseUnreachable,
+    get_client_for_settings,
 )
+from src.dependencies import media_read, media_create, media_update, media_delete
 
-router = APIRouter(prefix="/media", tags=["Media"])
-media_service = MediaService()
+router = APIRouter(prefix="/api/media", tags=["Media"])
+public_router = APIRouter(prefix="/media", tags=["Media Public"])
 
 
 # ═══ DEPENDENCIES ═══
 
-def get_user_service(db: Session = Depends(get_db)) -> UserService:
-    return UserService(db)
-
-
 def get_media_service(db: Session = Depends(get_db)) -> MediaService:
-    """Configure MediaService with latest PocketBase settings from DB."""
-    configure_media_from_db(db, media_service)
-    return media_service
+    """Build a MediaService over the shared PocketBase client from current settings."""
+    settings = ConfigService(db).get_all_settings()
+    try:
+        client = get_client_for_settings(settings)
+    except PocketBaseNotConfigured:
+        client = None
+    return MediaService(client)
+
+
+def _pb_http_error(exc: PocketBaseError) -> HTTPException:
+    if isinstance(exc, PocketBaseNotFound):
+        return HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+    if isinstance(exc, (PocketBaseUnreachable, PocketBaseNotConfigured)):
+        return HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc))
+    return HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc))
 
 
 # ═══ ROUTES ═══
 
 @router.get("/")
 async def list_images(
-    user: CurrentUser = Depends(get_current_user),
-    user_service: UserService = Depends(get_user_service),
+    user: CurrentUser = Depends(media_read),
     media_svc: MediaService = Depends(get_media_service),
 ):
     """List all available media files."""
-    user_permissions = user_service.get_user_permissions(user.username)
-    if "*" not in user_permissions and "media:read" not in user_permissions:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
+    try:
+        return await media_svc.list_files()
+    except PocketBaseError as exc:
+        raise _pb_http_error(exc)
 
-    return await media_svc.list_files()
 
-@router.get("/{filename}")
+@public_router.get("/{filename}")
 async def get_media(
     filename: str,
     media_svc: MediaService = Depends(get_media_service),
 ):
-    """Serve or redirect to a media file."""
-    
+    """Serve a legacy local media file or redirect to its PocketBase copy."""
+    if filename != os.path.basename(filename) or filename in (".", ".."):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid filename.")
+
+    # 1. Legacy local file
     local_path = os.path.join(media_svc.MEDIA_DIR, filename)
-    
-    # 1. LOCAL CHECK
-    if os.path.exists(local_path) and os.path.isfile(local_path):
-        # FIX: Do not redirect! Serve the actual file directly from your hard drive.
-        return FileResponse(local_path)
+    if os.path.isfile(local_path):
+        return FileResponse(local_path, headers={"X-Content-Type-Options": "nosniff"})
 
-    # 2. REMOTE POCKETBASE CHECK
-    try:
-        if media_svc._pb_client:
-            remote_files = await media_svc._pb_client.list_files()
-            for img in remote_files:
-                if img.get("filename") == filename:
-                    return RedirectResponse(url=img["url"], status_code=302)
-    except Exception:
-        pass
+    # 2. PocketBase lookup (filtered query, not a full scan)
+    if media_svc.client is not None:
+        try:
+            item = await media_svc.find_by_filename(filename)
+        except PocketBaseError as exc:
+            raise _pb_http_error(exc)
+        if item and item.get("url"):
+            return RedirectResponse(url=item["url"], status_code=302)
 
-    # 3. NOT FOUND
     raise HTTPException(
         status_code=status.HTTP_404_NOT_FOUND,
         detail=f"File '{filename}' not found.",
@@ -85,30 +89,29 @@ async def get_media(
 @router.post("/")
 async def upload_media(
     files: List[UploadFile] = File(...),
-    user: CurrentUser = Depends(get_current_user),
-    user_service: UserService = Depends(get_user_service),
+    user: CurrentUser = Depends(media_create),
     media_svc: MediaService = Depends(get_media_service),
 ):
     """Upload one or more files."""
-    user_permissions = user_service.get_user_permissions(user.username)
-    if "*" not in user_permissions and "media:create" not in user_permissions:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
-
     reports = []
 
     for file in files:
-        report_data = {"original": file.filename}
+        report_data = {"original": os.path.basename(file.filename or "upload")}
         try:
-            contents = await file.read()
+            contents = await file.read(MAX_MEDIA_BYTES + 1)
             if not contents:
                 raise ValueError("Uploaded file is empty.")
+            if len(contents) > MAX_MEDIA_BYTES:
+                raise ImageProcessingError(
+                    f"File is too large (max {MAX_MEDIA_BYTES // (1024 * 1024)} MB)."
+                )
 
             processed_data = await media_svc.process_and_save_image(contents, file.filename)
             report_data.update(processed_data)
 
         except (ImageProcessingError, ValueError) as e:
             report_data["error"] = str(e)
-        except PocketBaseUnreachableError as e:
+        except PocketBaseError as e:
             report_data["error"] = str(e)
         except Exception as e:
             report_data["error"] = f"Unexpected: {e}"
@@ -121,48 +124,42 @@ async def upload_media(
 @router.delete("/{identifier}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_media(
     identifier: str,
-    user: CurrentUser = Depends(get_current_user),
-    user_service: UserService = Depends(get_user_service),
+    user: CurrentUser = Depends(media_delete),
     media_svc: MediaService = Depends(get_media_service),
 ):
     """Delete a media file by record ID."""
-    user_permissions = user_service.get_user_permissions(user.username)
-    if "*" not in user_permissions and "media:delete" not in user_permissions:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
-
     try:
         await media_svc.delete_file(identifier)
-    except InvalidFileNameError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
-    except FileNotFoundError as e:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+    except PocketBaseError as exc:
+        raise _pb_http_error(exc)
 
 
 @router.patch("/{record_id}")
 async def update_media_metadata(
     record_id: str,
     request: Request,
-    user: CurrentUser = Depends(get_current_user),
-    user_service: UserService = Depends(get_user_service),
+    user: CurrentUser = Depends(media_update),
     media_svc: MediaService = Depends(get_media_service),
 ):
-    """Update metadata on a media record."""
-    user_permissions = user_service.get_user_permissions(user.username)
-    if "*" not in user_permissions and "media:update" not in user_permissions:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
+    """Update sanitized metadata on a media record."""
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON body")
+    if not isinstance(body, dict):
+        raise HTTPException(status_code=400, detail="Body must be a JSON object")
 
-    if media_svc._pb_client is None:
-        raise HTTPException(503, "PocketBase not configured")
-
-    body = await request.json()
     patch_data = {}
     if "friendly_name" in body:
-        patch_data["friendly_name"] = body["friendly_name"]
+        patch_data["friendly_name"] = sanitize_text(str(body["friendly_name"] or ""))
     if "description" in body:
-        patch_data["description"] = body["description"]
+        patch_data["description"] = sanitize_text(str(body["description"] or ""))
 
     if not patch_data:
-        raise HTTPException(400, "Nothing to update")
+        raise HTTPException(status_code=400, detail="Nothing to update")
 
-    await media_svc.patch_file(record_id, patch_data)
+    try:
+        await media_svc.patch_file(record_id, patch_data)
+    except PocketBaseError as exc:
+        raise _pb_http_error(exc)
     return {"status": "ok"}

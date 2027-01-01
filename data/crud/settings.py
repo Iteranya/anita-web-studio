@@ -15,3 +15,12 @@ def save_setting(db: Session, key: str, value: Dict[str, Any]) -> models.Setting
     merged_setting = db.merge(db_setting)
     db.commit()
     return merged_setting
+
+
+def delete_setting(db: Session, key: str) -> bool:
+    setting = db.query(models.Setting).filter(models.Setting.key == key).first()
+    if not setting:
+        return False
+    db.delete(setting)
+    db.commit()
+    return True

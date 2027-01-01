@@ -3,7 +3,7 @@ import pytest
 from services.users import hash_password
 from data.models import User
 
-LOGIN_URL = "/auth/login" 
+LOGIN_URL = "/anita/auth/login" 
 
 def test_login_success(client, db_session):
     """

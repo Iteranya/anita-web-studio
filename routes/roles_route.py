@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from data.database import get_db
 from data import schemas
 from services.users import UserService, hash_password
-from src.dependencies import get_current_user, require_admin
+from src.dependencies import get_current_user, role_read, role_write, user_read, user_create, user_update, user_delete
 from data.schemas import CurrentUser
 
 # --- Dependency Setup ---
@@ -17,7 +17,7 @@ def get_user_service(db: Session = Depends(get_db)) -> UserService:
     return UserService(db)
 
 # --- Router Definition ---
-router = APIRouter(prefix="/users", tags=["User & Role Management"])
+router = APIRouter(prefix="/api/users", tags=["User & Role Management"])
 
 # --- Pydantic Model for Password Resets ---
 class PasswordReset(BaseModel):
@@ -27,10 +27,20 @@ class PasswordReset(BaseModel):
 # ROLE MANAGEMENT
 # ==========================================
 
+@router.get("/permissions")
+def list_permissions(
+    admin: CurrentUser = Depends(role_read),
+):
+    """Return the permission registry (single source of truth for role editors)."""
+    from src.permissions import PERMISSIONS
+
+    return {"items": [{"name": name, "description": desc} for name, desc in sorted(PERMISSIONS.items())]}
+
+
 @router.get("/roles", response_model=List[schemas.Role]) 
 def get_roles(
     user_service: UserService = Depends(get_user_service),
-    admin: CurrentUser = Depends(require_admin),
+    admin: CurrentUser = Depends(role_read),
 ):
     """List all available roles."""
     if not admin:
@@ -69,7 +79,7 @@ def get_role_name(
 def create_or_update_role(
     role_data: schemas.RoleCreate,
     user_service: UserService = Depends(get_user_service),
-    admin: CurrentUser = Depends(require_admin),
+    admin: CurrentUser = Depends(role_write),
 ):
     """
     Create a new role or update permissions for an existing one.
@@ -86,7 +96,7 @@ def create_or_update_role(
 def delete_role(
     role_name: str,
     user_service: UserService = Depends(get_user_service),
-    admin: CurrentUser = Depends(require_admin),
+    admin: CurrentUser = Depends(role_write),
 ):
     """
     Delete a role. The service layer protects core roles from deletion.
@@ -107,7 +117,7 @@ def delete_role(
 @router.get("/", response_model=List[schemas.User])
 def list_users(
     user_service: UserService = Depends(get_user_service),
-    admin: CurrentUser = Depends(require_admin),
+    admin: CurrentUser = Depends(user_read),
 ):
     """Returns a list of all users. The password hash is automatically excluded by the Pydantic model."""
     return user_service.get_all_users()
@@ -116,7 +126,7 @@ def list_users(
 def register_new_user(
     new_user: schemas.UserCreateWithPassword,
     user_service: UserService = Depends(get_user_service),
-    admin: CurrentUser = Depends(require_admin),
+    admin: CurrentUser = Depends(user_create),
 ):
     """Admin-only endpoint to create a new user. The service handles validation. Public register exists in auth route"""
     if not admin:
@@ -132,7 +142,7 @@ def update_user(
     target_username: str,
     update_data: schemas.UserUpdate,
     user_service: UserService = Depends(get_user_service),
-    admin: CurrentUser = Depends(require_admin),
+    admin: CurrentUser = Depends(user_update),
 ):
     """
     Update a user's details (role, display name, etc.).
@@ -150,7 +160,7 @@ def change_user_password(
     target_username: str,
     password_data: PasswordReset,
     user_service: UserService = Depends(get_user_service),
-    admin: CurrentUser = Depends(require_admin),
+    admin: CurrentUser = Depends(user_update),
 ):
     """
     Admin-only endpoint to set a new password for any user.
@@ -176,7 +186,7 @@ def change_user_password(
 def delete_user(
     target_username: str,
     user_service: UserService = Depends(get_user_service),
-    admin: CurrentUser = Depends(require_admin),
+    admin: CurrentUser = Depends(user_delete),
 ):
     """Deletes a user. You cannot delete your own account."""
     # Authorization: Prevent an admin from deleting their own account via the API.

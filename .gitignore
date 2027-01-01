@@ -8,6 +8,15 @@ venv
 *.json
 *.exe
 *.log
+# build artifacts
+/dist/
+
+# managed PocketBase runtime (binary + data)
+/pocketbase/
+/pb_data/
 !default_config.json
 !default_pages.json
 !default_roles.json
+!tests/fixtures/*.db
+# managed PocketBase runtime migrations (auto-generated)
+/pb_migrations/

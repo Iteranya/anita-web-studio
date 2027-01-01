@@ -9,7 +9,7 @@ node_modules, no build step, no "works on my machine" because there is nothing
 to build.
 
 - License: [AGPL-3.0](https://www.gnu.org/licenses/agpl-3.0)
-- Stack: FastAPI · SQLAlchemy · **PocketBase 0.40.6** · plain HTML/CSS/JS
+- Stack: Python 3.11+ · FastAPI · SQLAlchemy · **PocketBase 0.40.6** · plain HTML/CSS/JS
 - Status: Alpha — here be dragons 🐉
 
 ## What it is
@@ -28,6 +28,7 @@ work, before someone sold you a hydration error.
 | Collections & Records | **PocketBase** | schema builder + records browser right inside the Studio — no dashboard hopping required |
 | Permissions | RBAC + label-based ABAC | roles → `page:*`, `html:*`, `css:*`, `js:*`, `post:*`, `media:*`, `pb:*` …; labels `any:read`, `sys:head`, `main:<group>`, `<role>:<verb>` |
 | Studio UI | plain HTML/CSS/JS | `/anita/*` — Dashboard, Pages, Posts, Structure, Media, Collections, Records, Users & Roles, Settings |
+| Favicon | Settings → Appearance | upload an image (goes to the media library) or paste a `/media/…` / `http(s)` URL; served at `/favicon.ico`, injected into Studio, auth & editor shells, exposed in `/api/config/public` |
 | Auth & setup | plain forms + a 120-line JS file | `/anita/auth/*` — **no** Alpine, **no** HTMX, **no** hydration, **no** self-reload loop (looking at you, past me) |
 
 ### URL map (short version)
@@ -92,7 +93,7 @@ Environment variables (see `example.env`):
 ### Tests
 
 ```bash
-uv run pytest -q        # 400 tests, zero JavaScript framework required
+uv run pytest -q        # 409 tests, zero JavaScript framework required
 ```
 
 ## Frontend assets (offline-capable, like it's 1999)
@@ -103,11 +104,27 @@ uv run pytest -q        # 400 tests, zero JavaScript framework required
 | Auth-side Tailwind build | `static/vendor/anita.css` | compiled Tailwind v3.4.x for the auth cards & user pages; rebuild with `tools/build_studio_css.sh` |
 | Fonts | `static/vendor/fonts.css` + `fonts/nunito/*.woff2` | self-hosted Nunito (variable), `font-display: swap` |
 | Icons | `static/vendor/fontawesome/` | self-hosted Font Awesome 6.4.0 |
-| Ace · Alpine | `static/vendor/` | pinned versions for the raw editor (`/anita/editor/{slug}`) |
+| Ace · Alpine | `static/vendor/` | Ace 1.32.7 (+ `ext-searchbox.js`) powers the raw editor with Ctrl-F search, Ctrl-H replace and soft wrap; Alpine 3.13.3 only boots that editor shell |
 | Opt-in Tailwind for *your* pages | `static/vendor/tailwind/tailwind.js` | local Play script — link it and use utility classes with zero external requests (dev-grade, compiles in-browser) |
+
+No HTMX — it isn't loaded by anything and the dead vendored file was removed.
 
 `tools/` holds dev-only helpers (`build_studio_css.sh`, `tailwind.config.js`,
 `tree.py`, `seedmakinghelper.py`).
+
+## Performance & footprint
+
+Measured on the dev machine (Windows 11, Python 3.12, FastAPI 0.170.9, PocketBase 0.40.6,
+one uvicorn worker, loopback HTTP; median of 100 requests, 50 for API routes):
+
+| Metric | Value |
+|---|---|
+| HTML page (`/`) | 3.0 ms median · p95 5.0 ms · ~300 req/s |
+| Posts API (`/api/posts`) | 4.4 ms median · p95 6.3 ms · ~219 req/s (pooled PocketBase client) |
+| Cold app import | 0.88 s |
+| Server RSS | 88 MB Anita + ~35 MB PocketBase; site DB ~1.3 MB |
+| Home page weight | 12.6 KB HTML · 14.5 KB theme CSS · 7 requests · 0 framework JS |
+| Dependencies | 13 direct runtime Python deps · 34 packages in `uv.lock` · 0 npm · 409 tests pass |
 
 ## Roadmap (deliberately short)
 
@@ -133,6 +150,9 @@ A: In your template, where they belong. Anita gives you the `posts` collection, 
 
 **Q: Does Anita store anything in SQLite that PocketBase should hold?**
 A: Users, roles and your pages. Posts, media, collections and records live in PocketBase. The separation has been tested by a person who once made `css` a page slug on purpose.
+
+**Q: Where are the AI and payment settings?**
+A: Gone. A feature without an implementation doesn't get a settings card. AI lives in `/api/agent` (a text file), and payments are not our business.
 
 **Q: Is the readme sassy?**
 A: It's honest. The sass is just what honest sounds like when it's been awake since 0.38.

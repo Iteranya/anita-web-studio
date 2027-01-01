@@ -24,6 +24,7 @@ window.AceService = {
         const editor = ace.edit(element);
         editor.setTheme("ace/theme/tomorrow_night_eighties");
         editor.session.setMode(`ace/mode/${mode}`);
+        editor.session.setUseWrapMode(true); // soft-wrap long lines
         editor.setShowPrintMargin(false);
         editor.setOptions({
             fontSize: "13px",

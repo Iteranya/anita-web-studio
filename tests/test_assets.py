@@ -93,3 +93,6 @@ def test_raw_editor_is_fully_local():
     assert "esm.sh" not in html and "esm.sh" not in main_js
     assert "jsdelivr" not in main_js and "unpkg" not in main_js
     assert "/static/vendor/ace/" in main_js
+    # Ace slim build loads ext-searchbox lazily for Ctrl-F / Ctrl-H — vendor it locally.
+    assert (STATIC / "vendor/ace/ext-searchbox.js").is_file()
+    assert "setUseWrapMode(true)" in main_js

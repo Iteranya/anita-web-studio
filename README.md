@@ -51,7 +51,7 @@ That's the difference between a blog feature and an architecture.
 - [`docs/code-assets.md`](docs/code-assets.md) — CSS / JS asset pages at `/css/{slug}` & `/js/{slug}`
 - [`docs/permissions.md`](docs/permissions.md) — permission registry, label grammar, policy layer
 - **Agent guide** — `GET /api/agent` (markdown) and `GET /api/agent.json` — because yes, the robots build sites here too, and we're polite about it
-- [`docs/TEMPLATE_CLEANUP.md`](docs/TEMPLATE_CLEANUP.md) — old starter-template debt, currently on the chopping block
+- [`anita-template/README`](anita-template/README) — the default site template: the Anita showcase blog (DB + PocketBase seed)
 - [`PLEASE_README.md`](PLEASE_README.md) — legacy design writing from the 0.38 era (kept for posterity, like a fossil)
 
 ## Installation
@@ -77,7 +77,7 @@ uv run main.py 4666
 
 First run, in order:
 
-1. **Missing `anita.db`?** The CLI asks which starter database to copy from `anita-template/` (it's a menu — pick one, you'll survive).
+1. **Missing `anita.db`?** Anita copies `anita-template/anita-default.db` automatically — the **Anita showcase site** (home, headless blog index + article page, about, theme CSS). On first PocketBase boot its media + the four markdown posts are seeded from `anita-template/anita-default/`. Rename/delete `anita-default.db` if you'd rather pick another template from the menu.
 2. **Open `/anita`.** You get redirected through `/anita/auth/setup` and asked for an admin account. Plain form. No loading spinner that never ends.
 3. **PocketBase.** Managed mode is the default: go to **Settings → PocketBase** and press **Download PocketBase** (pinned 0.40.6, sha256 verified — see `src/pb_manifest.py`). Anita runs it loopback-only from `./pocketbase/`, stores data in `./pb_data/`, and auto-creates/repairs the `media` and `posts` collections on boot. Prefer your own PocketBase? Flip to external mode and point it at a URL.
 
@@ -93,7 +93,7 @@ Environment variables (see `example.env`):
 ### Tests
 
 ```bash
-uv run pytest -q        # 409 tests, zero JavaScript framework required
+uv run pytest -q        # 415 tests, zero JavaScript framework required
 ```
 
 ## Frontend assets (offline-capable, like it's 1999)
@@ -124,12 +124,12 @@ one uvicorn worker, loopback HTTP; median of 100 requests, 50 for API routes):
 | Cold app import | 0.88 s |
 | Server RSS | 88 MB Anita + ~35 MB PocketBase; site DB ~1.3 MB |
 | Home page weight | 12.6 KB HTML · 14.5 KB theme CSS · 7 requests · 0 framework JS |
-| Dependencies | 13 direct runtime Python deps · 34 packages in `uv.lock` · 0 npm · 409 tests pass |
+| Dependencies | 13 direct runtime Python deps · 34 packages in `uv.lock` · 0 npm · 415 tests pass |
 
 ## Roadmap (deliberately short)
 
-- **DB templates & setup** — starter `.db` templates with a browser template picker at setup, export current site as a template, and a clean default that doesn't welcome you with "Home page not configured"
-- **First site template** — a real starter (with a JS-driven blog page fed by `/api/posts`)
+- ~~DB templates & setup~~ — shipped: `anita-template/anita-default.db` is the **Anita showcase blog** (pages + theme CSS + posts + media seed) and fresh installs copy it automatically
+- ~~First site template~~ — shipped: the showcase site you're looking at, with its PocketBase posts/media seeded on first boot
 - Later — media picker in the editor, SSG export
 - ~~Modular presets~~ — shelved. It didn't feel right, and we don't ship things that don't feel right.
 - Never — React. Electron. Flutter. A 2 GB `node_modules` for a contact form.

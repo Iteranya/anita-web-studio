@@ -1,18 +1,19 @@
-# Anita Template
+# Anita Templates
 
-In this folder are templates for Anita! 
+Templates are complete Anita websites without users — one `.db` file (plus optional PocketBase seed files).
 
-Templates are basically an entire anita website without user in it~
+## Default: Anita Blog (`anita-default.db`)
 
-Yes, it's that easy! That's the magic of Anita's one file wonder!  
+Fresh installs copy `anita-default.db` to `anita.db` automatically (no prompt). It contains the Anita showcase website:
 
-When you create Anita for the first time, you can choose between these template to use as your starting database
+- **Pages**: `home`, `blog`, `article`, `about` (HTML) + `anita-theme` (CSS asset page)
+- **Labels**: `sys:home`, `sys:head`, `any:read`
+- **Roles**: `admin` / `editor` / `viewer`
+- **Settings**: theme, favicon (points at the seeded favicon), managed PocketBase defaults, and a `template_seed: "anita-default"` marker
+- **Users**: none — first run goes through `/anita/auth/setup`
 
-There's also a bare bones default you can use.
+PocketBase content comes from `anita-default/seed.json` + `anita-default/media/` (3 webp files, 4 published markdown posts). Once managed PocketBase is up and the `media` / `posts` collections exist, `services/template_seed.py` uploads the media and creates the posts, then clears the `template_seed` marker so later edits/deletions stick.
 
-Current Available Template:
+## Adding another template
 
-- Nice Cafe
-- Yozzun Portfolio
-- Local Fishery
-- Anita Blog (default)
+Drop `<name>.db` here (plus `<name>/seed.json` + media if it has PocketBase content, with `template_seed = "<name>"` in its settings). Rename/remove `anita-default.db` to bring back the interactive template picker when `anita.db` is missing.

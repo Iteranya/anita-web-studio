@@ -1,3 +1,5 @@
 /__pycache__
 /.venv
 !anita-default.db
+!anita-default/seed.json
+!anita-default/media/**

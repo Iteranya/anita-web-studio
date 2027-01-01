@@ -36,7 +36,8 @@ from .users import (
 from .settings import (
     get_setting,
     get_all_settings,
-    save_setting
+    save_setting,
+    delete_setting
 )
 
 from .stats import (

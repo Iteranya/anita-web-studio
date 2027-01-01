@@ -276,6 +276,15 @@ async def start_managed(db: Session) -> Dict[str, Any]:
         stop_managed()
         raise PocketBaseRuntimeError(f"Failed to ensure posts collection: {exc}") from exc
 
+    # First-run template content: media + posts from the DB template's seed manifest.
+    try:
+        from services.template_seed import seed_template_if_pending
+        seeded = await seed_template_if_pending(db, client)
+        if seeded.get("seeded"):
+            print(f"[Template] Seeded {seeded.get('media_created', 0)} media file(s) and {seeded.get('posts_created', 0)} post(s).")
+    except Exception as exc:
+        print(f"[Template] Content seeding skipped: {exc}")
+
     return {"started": True, "url": url, "port": port}
 
 

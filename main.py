@@ -61,33 +61,39 @@ def interactive_setup():
         if not templates_dir.exists():
             os.makedirs(templates_dir)
             
-        available_templates = list(templates_dir.glob("*.db"))
-        
-        if not available_templates:
-            print("❌ No database templates found in /anita-template folder!")
-            print("Please place your template .db files there and restart.")
-            sys.exit(1)
-        print("🏗️  Welcome to Anita CMS Setup!")
-        print("   We need to initialize your database.")
-        print("   Since this is a new installation, please select a Starter Template.")
-        print("   (This will configure your initial pages, roles, and settings)")
+        default_template = templates_dir / "anita-default.db"
+        if default_template.is_file():
+            print(f"📦 Default template found — installing '{default_template.name}' (Anita showcase site)...")
+            shutil.copy(default_template, db_path)
+            print("✅ Database initialized with the default template.\n")
+        else:
+            available_templates = sorted(templates_dir.glob("*.db"))
 
-        print("\n📂 Available Starter Templates:")
-        for idx, temp in enumerate(available_templates, 1):
-            print(f"   [{idx}] {temp.name}")
+            if not available_templates:
+                print("❌ No database templates found in /anita-template folder!")
+                print("Please place your template .db files there and restart.")
+                sys.exit(1)
+            print("🏗️  Welcome to Anita CMS Setup!")
+            print("   We need to initialize your database.")
+            print("   Since this is a new installation, please select a Starter Template.")
+            print("   (This will configure your initial pages, roles, and settings)")
 
-        selected_index = -1
-        while selected_index < 0 or selected_index >= len(available_templates):
-            try:
-                choice = input("\nEnter the number of your choice: ")
-                selected_index = int(choice) - 1
-            except ValueError:
-                pass
+            print("\n📂 Available Starter Templates:")
+            for idx, temp in enumerate(available_templates, 1):
+                print(f"   [{idx}] {temp.name}")
 
-        selected_template = available_templates[selected_index]
-        print(f"🔄 Copying '{selected_template.name}' to 'anita.db'...")
-        shutil.copy(selected_template, db_path)
-        print("✅ Database initialized successfully.\n")
+            selected_index = -1
+            while selected_index < 0 or selected_index >= len(available_templates):
+                try:
+                    choice = input("\nEnter the number of your choice: ")
+                    selected_index = int(choice) - 1
+                except ValueError:
+                    pass
+
+            selected_template = available_templates[selected_index]
+            print(f"🔄 Copying '{selected_template.name}' to 'anita.db'...")
+            shutil.copy(selected_template, db_path)
+            print("✅ Database initialized successfully.\n")
     
     # 2. JWT Secret Generation
     # Reload env in case it was created/modified externally since script start

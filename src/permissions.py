@@ -8,6 +8,7 @@ here; `require_permission()` refuses to import an unknown name, and role saves
 are validated against this registry.
 
 Removed with the Markdown/blog detach (Phase 1B): markdown:*, collection:*, submission:*.
+Posts (`post:*`) are PocketBase-backed blog articles served headlessly at /api/posts.
 """
 
 from typing import Iterable, List
@@ -44,6 +45,12 @@ PERMISSIONS = {
     "media:create": "Upload media",
     "media:update": "Edit media metadata",
     "media:delete": "Delete media",
+
+    # Posts (PocketBase-backed blog articles, headless API at /api/posts)
+    "post:read": "List and read posts",
+    "post:create": "Create posts",
+    "post:update": "Edit posts",
+    "post:delete": "Delete posts",
 
     # Legacy /file/ uploads
     "file:read": "Read non-image files",

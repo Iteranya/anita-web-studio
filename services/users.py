@@ -11,7 +11,7 @@ from src.permissions import normalize_permissions, validate_permissions
 # Built-in roles seeded on a fresh database (mirrors the starter template DB).
 DEFAULT_ROLES = {
     "admin": ["*"],
-    "editor": ["media:create", "page:create"],
+    "editor": ["media:create", "page:create", "post:read", "post:create", "post:update", "post:delete"],
     "viewer": [],
 }
 

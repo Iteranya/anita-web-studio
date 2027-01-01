@@ -127,6 +127,12 @@ media_create = require_permission("media:create")
 media_update = require_permission("media:update")
 media_delete = require_permission("media:delete")
 
+# Posts (PocketBase-backed)
+post_read = require_permission("post:read")
+post_create = require_permission("post:create")
+post_update = require_permission("post:update")
+post_delete = require_permission("post:delete")
+
 # Legacy /file/ uploads
 file_read = require_permission("file:read")
 file_create = require_permission("file:create")

@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session
 from data import crud
 from services.config import ConfigService
 from services.media import ensure_media_collection
+from services.posts import ensure_posts_collection
 from services.pocketbase import (
     PocketBaseClient,
     PocketBaseError,
@@ -268,6 +269,12 @@ async def start_managed(db: Session) -> Dict[str, Any]:
     except PocketBaseError as exc:
         stop_managed()
         raise PocketBaseRuntimeError(f"Failed to ensure media collection: {exc}") from exc
+
+    try:
+        await ensure_posts_collection(client)
+    except PocketBaseError as exc:
+        stop_managed()
+        raise PocketBaseRuntimeError(f"Failed to ensure posts collection: {exc}") from exc
 
     return {"started": True, "url": url, "port": port}
 

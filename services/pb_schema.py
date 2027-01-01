@@ -31,7 +31,7 @@ RULE_FIELD_TO_SLOT = {v: k for k, v in RULE_FIELDS.items()}
 NAME_RE = re.compile(r"^[A-Za-z0-9_]+$")
 FIELD_NAME_RE = re.compile(r"^[A-Za-z0-9_]+$")
 
-RESERVED_COLLECTION_NAMES = {"media"}  # reserved for Anita's media collection
+RESERVED_COLLECTION_NAMES = {"media", "posts"}  # reserved for Anita's default collections
 SYSTEM_PREFIX = "_"
 PROTECTED_FIELDS = {"id", "created", "updated"}  # can never be removed via the builder
 

@@ -36,6 +36,7 @@ from routes import (
     pb_route,
     collections_route,
     editor_route,
+    posts_route,
     agent_route,
 )
 
@@ -210,6 +211,7 @@ api_router.include_router(file_route.router, tags=["Files"])
 api_router.include_router(file_route.public_router, tags=["File Public"])
 api_router.include_router(roles_route.router, tags=["Users & Roles"])
 api_router.include_router(pages_route.router, tags=["Pages"])
+api_router.include_router(posts_route.router, tags=["Posts"])
 api_router.include_router(agent_route.router, tags=["Agent"])
 api_router.include_router(public_route.router, tags=["Public"])
 

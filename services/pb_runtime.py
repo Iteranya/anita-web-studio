@@ -188,14 +188,6 @@ def _port_in_use(port: int) -> bool:
         return s.connect_ex(("127.0.0.1", port)) == 0
 
 
-def _pick_port(preferred: int) -> int:
-    if 1024 <= preferred <= 65535 and not _port_in_use(preferred):
-        return preferred
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
-
-
 async def _wait_healthy(client: PocketBaseClient, timeout: float = HEALTH_TIMEOUT_SECONDS) -> bool:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -228,16 +220,21 @@ async def start_managed(db: Session) -> Dict[str, Any]:
             "reason": "PocketBase binary is not installed — use the Download button.",
         }
 
+    try:
+        port = int(settings.get("pb_port") or 7001)
+    except (TypeError, ValueError):
+        raise PocketBaseRuntimeError(f"Invalid PocketBase port in settings: {settings.get('pb_port')!r}.")
+    if not (1024 <= port <= 65535):
+        raise PocketBaseRuntimeError(f"PocketBase port {port} is out of range (1024-65535).")
+    if _port_in_use(port):
+        raise PocketBaseRuntimeError(
+            f"PocketBase port {port} is already in use. Stop the conflicting process, or start Anita with another CMS/PocketBase port pair."
+        )
+    url = _local_url(port)
+
     creds = ensure_service_credentials(db)
     PB_DATA_DIR.mkdir(parents=True, exist_ok=True)
     upsert_service_superuser(creds["email"], creds["password"])
-
-    try:
-        preferred_port = int(settings.get("pb_port") or 8090)
-    except (TypeError, ValueError):
-        preferred_port = 8090
-    port = _pick_port(preferred_port)
-    url = _local_url(port)
 
     log_handle = open(PB_LOG_FILE, "ab")
     try:

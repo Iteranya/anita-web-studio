@@ -10,7 +10,7 @@ There are two modes, chosen in **Settings → PocketBase**:
 
 | Mode | What it does |
 |---|---|
-| `managed` (default) | Anita downloads, runs and provisions its own local PocketBase. Binary lives in `./pocketbase/`, data in `./pb_data/`, loopback only (`127.0.0.1:<pb_port>`). |
+| `managed` (default) | Anita downloads, runs and provisions its own local PocketBase. Binary lives in `./pocketbase/`, data in `./pb_data/`, loopback only (`127.0.0.1:<pb_port>`). The port is paired with the CMS port: **PocketBase = CMS + 1000** (default pair `6001` / `7001`; `uv run main.py 6589` → PB on `7589`). A busy port is a loud startup error, not a silent random fallback. |
 | `external` | Anita connects to a PocketBase you already run, using URL + superuser credentials. Existing deployments keep working unchanged. |
 
 ## Managed mode

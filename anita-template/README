@@ -9,7 +9,7 @@ Fresh installs copy `anita-default.db` to `anita.db` automatically (no prompt). 
 - **Pages**: `home`, `blog`, `article`, `about` (HTML) + `anita-theme` (CSS asset page)
 - **Labels**: `sys:home`, `sys:head`, `any:read`
 - **Roles**: `admin` / `editor` / `viewer`
-- **Settings**: theme, favicon (points at the seeded favicon), managed PocketBase defaults, and a `template_seed: "anita-default"` marker
+- **Settings**: theme, favicon (points at the seeded favicon), managed PocketBase defaults, port pair defaults (`anita_port: 6001`, `pb_port: 7001`), and a `template_seed: "anita-default"` marker
 - **Users**: none — first run goes through `/anita/auth/setup`
 
 PocketBase content comes from `anita-default/seed.json` + `anita-default/media/` (3 webp files, 4 published markdown posts). Once managed PocketBase is up and the `media` / `posts` collections exist, `services/template_seed.py` uploads the media and creates the posts, then clears the `template_seed` marker so later edits/deletions stick.

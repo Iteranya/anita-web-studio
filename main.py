@@ -1,4 +1,5 @@
 import os
+import socket
 import sys
 import shutil
 import secrets
@@ -41,6 +42,140 @@ from routes import (
 )
 
 from src.security import csrf_protect_dependency
+
+# --- Port pairing ------------------------------------------------------------
+# Convention: CMS port in the 6xxx band, managed PocketBase = CMS + 1000.
+DEFAULT_CMS_PORT = 6001
+PB_PORT_OFFSET = 1000
+_MIN_PORT = 1024
+_MAX_PORT = 65535
+_MAX_CMS_PORT = _MAX_PORT - PB_PORT_OFFSET  # leaves room for CMS + 1000
+
+
+def _parse_port_value(value, label: str) -> int:
+    try:
+        port = int(str(value).strip())
+    except (TypeError, ValueError):
+        raise ValueError(f"{label} must be a number, got {value!r}.")
+    if not (_MIN_PORT <= port <= _MAX_PORT):
+        raise ValueError(f"{label} must be between {_MIN_PORT} and {_MAX_PORT}, got {port}.")
+    return port
+
+
+def is_port_in_use(port: int) -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.settimeout(0.3)
+        return s.connect_ex(("127.0.0.1", port)) == 0
+
+
+def resolve_ports(argv=None, saved=None, ask=None, out=None):
+    """Resolve the (CMS port, PocketBase port) pair.
+
+    - ``main.py 6589`` -> (6589, 7589), no prompts.
+    - ``main.py`` -> ask both ports; CMS default is the remembered ``anita_port``
+      (or 6001), PocketBase default is CMS + 1000 (7001 for the default CMS).
+    - ``saved`` is the DB settings dict used for remembered defaults.
+    """
+    argv = list(sys.argv if argv is None else argv)
+    saved = saved or {}
+    ask = ask or input
+    out = out or print
+
+    if len(argv) > 1:
+        cms = _parse_port_value(argv[1], "CMS port")
+        if cms > _MAX_CMS_PORT:
+            raise ValueError(
+                f"CMS port must be <= {_MAX_CMS_PORT} so PocketBase can use CMS + {PB_PORT_OFFSET} ({cms + PB_PORT_OFFSET} is out of range)."
+            )
+        return cms, cms + PB_PORT_OFFSET
+
+    saved_cms = saved.get("anita_port")
+    try:
+        default_cms = _parse_port_value(saved_cms, "CMS port")
+        if default_cms > _MAX_CMS_PORT:
+            raise ValueError
+    except ValueError:
+        default_cms = DEFAULT_CMS_PORT
+
+    while True:
+        raw = ask(f"\n🖥️  Which port for CMS? [{default_cms}]: ").strip()
+        if raw == "":
+            cms = default_cms
+            break
+        try:
+            cms = _parse_port_value(raw, "CMS port")
+            if cms > _MAX_CMS_PORT:
+                raise ValueError(f"CMS port must be <= {_MAX_CMS_PORT} so PocketBase can use CMS + {PB_PORT_OFFSET}.")
+            break
+        except ValueError as exc:
+            out(f"❌ {exc}")
+
+    saved_pb = saved.get("pb_port")
+    default_pb = cms + PB_PORT_OFFSET
+    if str(saved_cms) == str(cms):
+        try:
+            parsed_saved_pb = _parse_port_value(saved_pb, "PocketBase port")
+            if parsed_saved_pb != cms:
+                default_pb = parsed_saved_pb
+        except ValueError:
+            pass
+    if default_pb > _MAX_PORT:
+        default_pb = cms + PB_PORT_OFFSET
+
+    while True:
+        raw = ask(f"📦  Which port for PocketBase? [{default_pb}]: ").strip()
+        if raw == "":
+            pb = default_pb
+        else:
+            try:
+                pb = _parse_port_value(raw, "PocketBase port")
+            except ValueError as exc:
+                out(f"❌ {exc}")
+                continue
+        if pb == cms:
+            out(f"❌ CMS and PocketBase cannot share the same port ({cms}). Pick another PocketBase port.")
+            continue
+        break
+    return cms, pb
+
+
+def apply_port_settings(db, cms_port: int, pb_port: int) -> bool:
+    """Persist the CMS/PocketBase port pair. Returns True when managed PB is active."""
+    from data import crud
+
+    settings = crud.get_all_settings(db)
+    managed = (settings.get("pb_mode") or "managed") != "external"
+    crud.save_setting(db, "anita_port", cms_port)
+    if managed:
+        crud.save_setting(db, "pb_port", pb_port)
+        crud.save_setting(db, "pb_url", f"http://127.0.0.1:{pb_port}")
+    return managed
+
+
+def load_saved_ports() -> dict:
+    try:
+        from data import crud
+        db = database.SessionLocal()
+        try:
+            settings = crud.get_all_settings(db)
+            return {"anita_port": settings.get("anita_port"), "pb_port": settings.get("pb_port")}
+        finally:
+            db.close()
+    except Exception:
+        return {}
+
+
+def check_ports_available(cms_port: int, pb_port: int, managed: bool, out=None) -> bool:
+    out = out or print
+    ok = True
+    if is_port_in_use(cms_port):
+        out(f"❌ CMS port {cms_port} is already in use. Stop the conflicting process or pick another port.")
+        ok = False
+    if managed and is_port_in_use(pb_port):
+        out(f"❌ PocketBase port {pb_port} is already in use. Stop the conflicting process or pick another port.")
+        ok = False
+    return ok
+
 
 # --- Interactive Setup Helper ---
 def interactive_setup():
@@ -160,7 +295,8 @@ async def lifespan(app: FastAPI):
             if not managed_pb:
                 print(f"[PocketBase] managed runtime not started: {result.get('reason')}")
         except Exception as exc:
-            print(f"[PocketBase] managed runtime failed to start: {exc}")
+            print(f"❌ [PocketBase] managed runtime failed to start: {exc}")
+            raise
 
     yield # The application runs here
 
@@ -233,11 +369,27 @@ app.include_router(pb_route.public_router, tags=["PocketBase Public"])
 
 # --- Main Entry Point ---
 if __name__ == "__main__":
-    # Run the interactive setup (Theme picker & JWT Gen)
-    # This blocks until the user finishes setup
+    # Run the interactive setup (DB template / JWT Gen)
     interactive_setup()
-    
-    # Get port from command-line argument, default to 5469
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 5469
-    print(f"Starting server on http://127.0.0.1:{port}")
-    uvicorn.run("main:app", host="127.0.0.1", port=port, reload=False)
+
+    # Port pair: `main.py 6589` -> CMS 6589 + PocketBase 7589; no arg -> prompt (defaults 6001 / 7001)
+    try:
+        cms_port, pb_port = resolve_ports(sys.argv, saved=load_saved_ports())
+    except ValueError as exc:
+        print(f"❌ {exc}")
+        sys.exit(1)
+
+    db = database.SessionLocal()
+    try:
+        managed = apply_port_settings(db, cms_port, pb_port)
+    finally:
+        db.close()
+
+    if not check_ports_available(cms_port, pb_port, managed):
+        sys.exit(1)
+
+    if managed:
+        print(f"Starting server on http://127.0.0.1:{cms_port} (managed PocketBase: 127.0.0.1:{pb_port})")
+    else:
+        print(f"Starting server on http://127.0.0.1:{cms_port} (external PocketBase mode)")
+    uvicorn.run("main:app", host="127.0.0.1", port=cms_port, reload=False)

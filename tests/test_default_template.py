@@ -56,6 +56,8 @@ def test_default_template_db_is_a_clean_showcase():
         assert settings["template_seed"] == "anita-default"
         assert settings["pb_mode"] == "managed"
         assert settings["theme"] == "default"
+        assert settings["anita_port"] == 6001
+        assert settings["pb_port"] == 7001
         assert "pb_admin_email" not in settings and "pb_admin_password" not in settings
         assert not any(k.startswith(("midtrans", "ai_")) or k in ("system_note", "temperature") for k in settings)
     finally:

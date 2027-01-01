@@ -40,8 +40,8 @@ class SystemConfiguration(BaseModel):
         description="'managed' = Anita runs a local PocketBase; 'external' = attach to an existing instance"
     )
     pb_port: int = Field(
-        default=8090,
-        description="Loopback port for the managed PocketBase process"
+        default=7001,
+        description="Loopback port for the managed PocketBase process (paired: CMS port + 1000)"
     )
     pb_public_url: str = Field(
         default="",

@@ -71,9 +71,16 @@ uv sync --frozen
 cp example.env .env
 
 # 4. Run
-uv run main.py 4666
-# → http://127.0.0.1:4666/anita
+uv run main.py
+#   asks: Which port for CMS? [6001]
+#         Which port for PocketBase? [7001]   (defaults to CMS + 1000)
+# → http://127.0.0.1:6001/anita
+
+# or non-interactive (CMS 6589, managed PocketBase automatically 7589):
+uv run main.py 6589
 ```
+
+**Port pairing.** One rule: **PocketBase = CMS + 1000**. `uv run main.py 6589` runs Anita on `6589` and configures + starts managed PocketBase on `7589` automatically. Interactive mode asks both (defaults `6001` / `7001`) and remembers the pair you chose. Both bind `127.0.0.1` only; the pair is stored in `anita.db` (`anita_port`, `pb_port`, `pb_url`). If either port is already in use Anita **errors out loudly and exits** — it never silently wanders to a random port. Multiple instances: `6001/7001`, `6002/7002`, … and Caddy only ever proxies to the CMS port.
 
 First run, in order:
 
@@ -93,7 +100,7 @@ Environment variables (see `example.env`):
 ### Tests
 
 ```bash
-uv run pytest -q        # 415 tests, zero JavaScript framework required
+uv run pytest -q        # 431 tests, zero JavaScript framework required
 ```
 
 ## Frontend assets (offline-capable, like it's 1999)
@@ -124,7 +131,7 @@ one uvicorn worker, loopback HTTP; median of 100 requests, 50 for API routes):
 | Cold app import | 0.88 s |
 | Server RSS | 88 MB Anita + ~35 MB PocketBase; site DB ~1.3 MB |
 | Home page weight | 12.6 KB HTML · 14.5 KB theme CSS · 7 requests · 0 framework JS |
-| Dependencies | 13 direct runtime Python deps · 34 packages in `uv.lock` · 0 npm · 415 tests pass |
+| Dependencies | 13 direct runtime Python deps · 34 packages in `uv.lock` · 0 npm · 431 tests pass |
 
 ## Roadmap (deliberately short)
 

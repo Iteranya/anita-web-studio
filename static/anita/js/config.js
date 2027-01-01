@@ -32,7 +32,7 @@ async function refreshPbStatus() {
     text.textContent = label + (s.url ? ' · ' + s.url : '');
     if (ver) ver.textContent = (s.version ? 'v' + s.version : '') + (s.superuser_email ? ' · ' + s.superuser_email : '');
     if (dl) dl.classList.toggle('hidden', !!s.binary_present);
-    if (open) open.href = (s.url || 'http://127.0.0.1:8090').replace(/\/$/, '') + '/_/';
+    if (open) open.href = (s.url || 'http://127.0.0.1:7001').replace(/\/$/, '') + '/_/';
   } catch {
     text.textContent = 'Status unavailable';
     if (dot) dot.className = 'status-dot';
@@ -143,7 +143,7 @@ async function load() {
     $('#cfg-pb-mode').value = data.pb_mode || 'managed';
     $('#cfg-pb-url').value = data.pb_url || '';
     $('#cfg-pb-email').value = data.pb_admin_email || '';
-    $('#cfg-pb-port').value = data.pb_port || 8090;
+    $('#cfg-pb-port').value = data.pb_port || 7001;
     $('#cfg-pb-public-url').value = data.pb_public_url || '';
     $('#cfg-pb-public-proxy').checked = !!data.pb_public_proxy;
 
@@ -163,7 +163,7 @@ function buildPayload() {
     allow_registration: $('#cfg-allow-registration').checked,
 
     pb_mode: $('#cfg-pb-mode').value,
-    pb_port: parseInt($('#cfg-pb-port').value, 10) || 8090,
+    pb_port: parseInt($('#cfg-pb-port').value, 10) || 7001,
     pb_public_url: $('#cfg-pb-public-url').value.trim(),
     pb_public_proxy: $('#cfg-pb-public-proxy').checked,
     pb_url: $('#cfg-pb-url').value.trim(),

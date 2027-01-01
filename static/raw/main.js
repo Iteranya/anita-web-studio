@@ -27,7 +27,7 @@ window.AceService = {
         editor.setShowPrintMargin(false);
         editor.setOptions({
             fontSize: "13px",
-            fontFamily: "'JetBrains Mono', monospace",
+            fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
             useSoftTabs: true,
             tabSize: 2,
             showLineNumbers: true,

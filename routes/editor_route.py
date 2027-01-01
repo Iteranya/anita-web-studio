@@ -1,5 +1,4 @@
 import os
-import re
 from fastapi import APIRouter, Depends, Request, HTTPException
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
@@ -27,18 +26,11 @@ def get_user_service(db: Session = Depends(get_db)) -> UserService:
 
 
 # --- HELPER ---
-def render_template(file_path: str, context: dict = None):
+def render_template(file_path: str):
     if not os.path.exists(file_path):
         raise HTTPException(status_code=404, detail="Editor template not found")
-
     with open(file_path, "r", encoding="utf-8") as f:
         content = f.read()
-
-    if context:
-        for key, value in context.items():
-            pattern = re.compile(r"{{\s*" + re.escape(key) + r"\s*}}")
-            content = pattern.sub(str(value), content)
-
     return HTMLResponse(content)
 
 
@@ -52,7 +44,7 @@ async def raw_editor_view(
     page_service: PageService = Depends(get_page_service),
     user_service: UserService = Depends(get_user_service),
 ):
-    """Serves the raw (Ace) HTML editor — only for users who may edit the page."""
+    """Serves the raw (Ace) editor — html, css or js — only for users who may edit the page."""
     page = page_service.get_page_by_slug(slug)
     permissions = user_service.get_user_permissions(user.username)
 
@@ -63,6 +55,6 @@ async def raw_editor_view(
     if not may_edit:
         raise HTTPException(status_code=403, detail="You do not have permission to edit this page.")
 
-    response = render_template(RAW_INDEX_PATH, {"slug": slug})
+    response = render_template(RAW_INDEX_PATH)
     issue_csrf_cookie(request, response)
     return response

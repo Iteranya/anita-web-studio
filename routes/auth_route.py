@@ -33,20 +33,24 @@ def is_production() -> bool:
     """Simple check to determine if we should enforce HTTPS only cookies."""
     return os.getenv("APP_ENV", "dev").lower() in ["prod", "production"]
 
-def render_no_cache_html(file_path: str, is_partial: bool):
+def render_auth_page(slug: str):
     """
-    Reads file and adds headers to prevent caching issues between 
-    partial (HTMX) and full (Browser) requests.
+    Server-side render: reads the shell HTML, injects the view partial for the
+    requested slug, and returns one complete page. No HTMX, no client-side view
+    loading — the same one-full-HTML-per-navigation model as the Studio shell.
     """
-    if not os.path.exists(file_path):
-        return HTMLResponse("View not found", status_code=404)
-        
-    with open(file_path, "r", encoding="utf-8") as f:
-        content = f.read()
+    shell_path = os.path.join(AUTH_DIR, "index.html")
+    view_path = os.path.join(AUTH_DIR, "views", f"{slug}.html")
 
-    response = HTMLResponse(content)
-    # Crucial: Tell browser the response differs based on HX-Request header
-    response.headers["Vary"] = "HX-Request" 
+    if not os.path.exists(shell_path) or not os.path.exists(view_path):
+        return HTMLResponse("View not found", status_code=404)
+
+    with open(shell_path, "r", encoding="utf-8") as f:
+        shell = f.read()
+    with open(view_path, "r", encoding="utf-8") as f:
+        view = f.read()
+
+    response = HTMLResponse(shell.replace("<!-- AUTH_VIEW -->", view))
     response.headers["Cache-Control"] = "no-store, max-age=0"
     return response
 
@@ -71,21 +75,10 @@ async def check_setup(user_service: UserService = Depends(get_user_service)):
 
 @router.get("/auth/{slug}", response_class=HTMLResponse)
 async def auth_router(slug: str, request: Request):
-    
-    # Check if valid view
     if slug not in SPA_VIEWS:
         raise HTTPException(status_code=404, detail="Page not found")
 
-    # 1. HTMX Request -> Return just the <div x-data...> Partial
-    if request.headers.get("HX-Request"):
-        view_path = os.path.join(AUTH_DIR, "views", f"{slug}.html")
-        response = render_no_cache_html(view_path, True)
-    else:
-        # 2. Browser Request -> Return the Shell (index.html)
-        # The Shell will then JS-fetch the content for {slug}
-        shell_path = os.path.join(AUTH_DIR, "index.html")
-        response = render_no_cache_html(shell_path, False)
-
+    response = render_auth_page(slug)
     issue_csrf_cookie(request, response)
     return response
 
@@ -174,6 +167,10 @@ async def setup_admin_account(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="System is already initialized. Please login."
         )
+
+    # Defensive: make sure the built-in roles exist (covers DBs created before seeding)
+    from services.users import ensure_default_roles
+    ensure_default_roles(user_service.db)
     
     # Input Validation
     if password != confirm_password:

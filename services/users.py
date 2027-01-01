@@ -8,6 +8,13 @@ from fastapi import HTTPException, status
 from data import crud, schemas, models
 from src.permissions import normalize_permissions, validate_permissions
 
+# Built-in roles seeded on a fresh database (mirrors the starter template DB).
+DEFAULT_ROLES = {
+    "admin": ["*"],
+    "editor": ["media:create", "page:create"],
+    "viewer": [],
+}
+
 # --- Password Hashing Setup (Replaces Passlib) ---
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
@@ -34,6 +41,19 @@ def hash_password(password: str) -> str:
     return hashed_bytes.decode('utf-8')
 
 # --- Service Class ---
+
+def ensure_default_roles(db: Session) -> None:
+    """Create the built-in roles when missing.
+
+    A fresh DB created by ``Base.metadata.create_all`` has no rows in ``roles``,
+    so the first-run setup (and registration, which assigns ``viewer``) would
+    fail with "Role 'admin' does not exist" unless the built-ins are seeded.
+    """
+    existing = set(crud.get_all_roles(db).keys())
+    for name, perms in DEFAULT_ROLES.items():
+        if name not in existing:
+            crud.save_role(db, name, list(perms))
+
 
 class UserService:
     def __init__(self, db: Session):

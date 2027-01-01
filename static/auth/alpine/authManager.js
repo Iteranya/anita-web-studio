@@ -41,7 +41,7 @@ export default () => ({
             
             // Artificial delay for UX (so they see the success state)
             setTimeout(() => {
-                window.location.href = '/'; 
+                window.location.href = '/anita/dashboard'; 
             }, 500);
 
         } catch (err) {

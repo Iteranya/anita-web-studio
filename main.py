@@ -126,6 +126,19 @@ async def lifespan(app: FastAPI):
     # Ensure tables exist (Safety check, though the copied DB should have them)
     database.Base.metadata.create_all(bind=database.engine)
 
+    # Seed built-in roles (admin/editor/viewer) when the DB has none — a fresh
+    # DB created by create_all would otherwise fail first-run setup with
+    # "Role 'admin' does not exist".
+    try:
+        from services.users import ensure_default_roles
+        _seed_db = database.SessionLocal()
+        try:
+            ensure_default_roles(_seed_db)
+        finally:
+            _seed_db.close()
+    except Exception as exc:
+        print(f"[Setup] could not seed default roles: {exc}")
+
     # Managed PocketBase runtime (skipped in tests / when explicitly disabled)
     managed_pb = False
     if os.getenv("ANITA_DISABLE_PB_RUNTIME") != "1":

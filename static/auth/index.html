@@ -9,15 +9,9 @@
     <link rel="stylesheet" href="/static/vendor/anita.css">
     <link rel="stylesheet" href="/static/vendor/fonts.css">
     <link rel="stylesheet" href="/static/vendor/fontawesome/css/all.min.css">
-    <script defer src="/static/vendor/htmx.min.js"></script>
 
     <style>
         [x-cloak] { display: none !important; }
-        
-        /* Smooth Fade for HTMX Swaps */
-        #app-content { opacity: 1; transition: opacity 0.3s ease; }
-        .htmx-swapping #app-content { opacity: 0; }
-        .htmx-settling #app-content { opacity: 1; }
 
         @keyframes float {
             0%, 100% { transform: translate(0,0); }
@@ -40,8 +34,6 @@
 
 <body 
     class="relative bg-slate-50 text-slate-800 font-sans h-screen w-screen overflow-hidden flex flex-col items-center justify-center"
-    x-data="authShell"
-    x-cloak
 >
 
     <!-- Background Ambience -->
@@ -54,15 +46,9 @@
     <!-- We give this a fixed min-height to prevent jumping during swaps -->
     <main class="w-full max-w-md px-4 relative z-10">
         
-        <div id="app-content" class="w-full transition-all duration-300">
-            <!-- 
-                Initial Loading State (Replaced by HTMX immediately).
-                We keep the glass panel class here so the shape exists before content loads.
-             -->
-            <div class="glass-panel rounded-3xl p-10 flex flex-col items-center justify-center min-h-[400px]">
-                <i class="fas fa-circle-notch fa-spin text-4xl text-anita-500 mb-4"></i>
-                <p class="text-slate-500 font-medium">Initializing...</p>
-            </div>
+        <div id="app-content" class="w-full">
+            <!-- Server-injected view partial (setup / login / register) -->
+            <!-- AUTH_VIEW -->
         </div>
 
     </main>

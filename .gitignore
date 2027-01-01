@@ -18,3 +18,5 @@ venv
 !default_pages.json
 !default_roles.json
 !tests/fixtures/*.db
+# managed PocketBase runtime migrations (auto-generated)
+/pb_migrations/

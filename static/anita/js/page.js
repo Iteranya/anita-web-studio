@@ -43,7 +43,7 @@ function render() {
       <td>${esc(p.author || '—')}</td>
       <td>${esc(fmtDate(p.updated))}</td>
       <td class="right"><span class="actions">
-        <a class="btn-link" href="/editor/raw/${encodeURIComponent(p.slug)}">Edit</a>
+        <a class="btn-link" href="/editor/${encodeURIComponent(p.slug)}">Edit</a>
         <button class="btn-link danger" type="button" data-del="${esc(p.slug)}" data-title="${esc(p.title || p.slug)}">Delete</button>
       </span></td>
     </tr>`).join('');
@@ -83,7 +83,7 @@ export async function init(root) {
       await api.post('/page/', { title, slug, type });
       modal.close('pg-modal');
       toast.success('Page created', publicUrl({ slug, type }));
-      window.location.href = '/editor/raw/' + encodeURIComponent(slug);
+      window.location.href = '/editor/' + encodeURIComponent(slug);
     } catch (err) {
       toast.error('Could not create page', err.message);
       btn.disabled = false;

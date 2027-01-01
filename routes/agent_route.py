@@ -138,7 +138,7 @@ Permissions: `*`, `page:*`, `html:*`, `css:*`, `js:*`, `media:*`, `file:*`,
 - Errors are FastAPI-style: `{"detail": "..."}`; validation errors are 422 lists.
 - `GET /page/{slug}` works for users who can read *or update* the page (editors).
 - Preview: `GET /anita/preview/{slug}` is HTML-only and requires login.
-- Studio UI lives at `/anita/*`; the raw editor at `/editor/raw/{slug}`.
+- Studio UI lives at `/anita/*`; the raw editor at `/editor/{slug}`.
 - REST is plain JSON — no build step, no magic. Read `/openapi.json` for exact shapes.
 """
 

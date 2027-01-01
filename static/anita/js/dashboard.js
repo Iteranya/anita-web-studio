@@ -41,7 +41,7 @@ function renderRecent(pages) {
         `<td class="title-cell">${esc(p.title || '(untitled)')}<span class="sub">${esc(publicUrl(p))}</span></td>` +
         `<td>${typeBadge(p.type)}</td>` +
         `<td>${esc(fmtDate(p.updated))}</td>` +
-        `<td class="right"><span class="actions"><a class="btn-link" href="/editor/raw/${encodeURIComponent(p.slug)}">Edit</a></span></td>` +
+        `<td class="right"><span class="actions"><a class="btn-link" href="/editor/${encodeURIComponent(p.slug)}">Edit</a></span></td>` +
       `</tr>`
     ).join('') +
     `</tbody></table></div>`;

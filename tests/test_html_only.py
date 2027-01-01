@@ -81,8 +81,8 @@ def test_editor_route_requires_edit_permission(client, db_session):
 
     # viewer cannot open the editor shell for someone else's page
     login_as(client, "viewer1", "viewer")
-    assert client.get("/editor/raw/editorial").status_code == 403
+    assert client.get("/editor/editorial").status_code == 403
 
     # editor can
     login_as(client, "editor1", "editor")
-    assert client.get("/editor/raw/editorial").status_code == 200
+    assert client.get("/editor/editorial").status_code == 200

@@ -1,6 +1,6 @@
 import os
 from fastapi import APIRouter, Depends, Request, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
 from data.database import get_db
@@ -36,7 +36,13 @@ def render_template(file_path: str):
 
 # --- ROUTES ---
 
-@router.get("/editor/raw/{slug}", response_class=HTMLResponse)
+@router.get("/editor/raw/{slug}")
+async def legacy_raw_editor_redirect(slug: str):
+    """Legacy URL: /editor/raw/{slug} was named for the old raw-vs-Aina split. Kept as a redirect."""
+    return RedirectResponse(url=f"/editor/{slug}", status_code=301)
+
+
+@router.get("/editor/{slug}", response_class=HTMLResponse)
 async def raw_editor_view(
     slug: str,
     request: Request,
@@ -44,7 +50,7 @@ async def raw_editor_view(
     page_service: PageService = Depends(get_page_service),
     user_service: UserService = Depends(get_user_service),
 ):
-    """Serves the raw (Ace) editor — html, css or js — only for users who may edit the page."""
+    """Serves the Ace editor — html, css or js — only for users who may edit the page."""
     page = page_service.get_page_by_slug(slug)
     permissions = user_service.get_user_permissions(user.username)
 

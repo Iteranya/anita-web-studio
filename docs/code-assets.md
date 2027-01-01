@@ -33,7 +33,7 @@ Usage from an HTML page:
 
 - Create pages with type CSS / JS in **Studio → Pages** (type selector in the
   create modal; filter chips `All | HTML | CSS | JS`).
-- The raw editor (`/editor/raw/{slug}`) picks the Ace mode from the page type
+- The raw editor (`/editor/{slug}`) picks the Ace mode from the page type
   (`html` / `css` / `javascript`), hides the preview pane for assets, and saves
   via `PUT /page/{slug}/source`. Drafts still live in `custom.raw_builder.html`;
   for asset pages the editor falls back to the deployed body if there is no

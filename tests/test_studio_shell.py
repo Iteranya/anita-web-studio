@@ -86,7 +86,7 @@ def test_editor_loads_page_with_update_only_access(client, db_session):
     r = client.get("/page/secret-page")
     assert r.status_code == 200, r.text
     assert r.json()["html"] == "<h1>hi</h1>"
-    assert client.get("/editor/raw/secret-page").status_code == 200
+    assert client.get("/editor/secret-page").status_code == 200
 
 
 def test_editor_page_route_denies_without_update_permission(client, db_session):
@@ -94,7 +94,7 @@ def test_editor_page_route_denies_without_update_permission(client, db_session):
     add_user(db_session, "v1", role="viewer")
     add_page(db_session, "secret-page", type="html", html="<h1>hi</h1>", labels=["any:update"])
     login_as(client, "v1", "viewer")
-    assert client.get("/editor/raw/secret-page").status_code == 403
+    assert client.get("/editor/secret-page").status_code == 403
 
 
 # ═══ static structure ═══

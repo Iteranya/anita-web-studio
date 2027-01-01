@@ -96,3 +96,8 @@ def test_raw_editor_is_fully_local():
     # Ace slim build loads ext-searchbox lazily for Ctrl-F / Ctrl-H — vendor it locally.
     assert (STATIC / "vendor/ace/ext-searchbox.js").is_file()
     assert "setUseWrapMode(true)" in main_js
+    # Preview renders on demand (Render button / Ctrl+Enter), not on every keystroke.
+    manager_js = (STATIC / "raw/editorManager.js").read_text(encoding="utf-8")
+    assert "@click=\"renderPreview\"" in html
+    assert "renderPreview()" in manager_js
+    assert "_previewTimer" not in manager_js

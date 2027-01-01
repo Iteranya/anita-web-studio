@@ -33,7 +33,6 @@ export default (slug, initialData = {}) => ({
     pageTitle: '',
     publicUrl: '',
     dirty: false,
-    _previewTimer: null,
     _saving: false,
 
     // Layout State
@@ -141,23 +140,32 @@ export default (slug, initialData = {}) => ({
             e.returnValue = '';
         });
 
-        // Ctrl/Cmd+S saves the draft.
+        // Ctrl/Cmd+S saves the draft; Ctrl/Cmd+Enter re-renders the preview.
         window.addEventListener('keydown', (e) => {
-            if (!(e.ctrlKey || e.metaKey) || String(e.key).toLowerCase() !== 's') return;
-            e.preventDefault();
-            this.syncAndRender();
+            if (!(e.ctrlKey || e.metaKey)) return;
+            const key = String(e.key).toLowerCase();
+            if (key === 's') {
+                e.preventDefault();
+                this.syncAndRender();
+            } else if (key === 'enter') {
+                e.preventDefault();
+                this.renderPreview();
+            }
         });
 
+        // Render the preview once on load; after that it only refreshes on demand.
         this.updatePreview();
     },
 
     onChange() {
         this.dirty = true;
         this.statusText = 'Unsaved changes';
-        if (this.pageType === 'html' && this.showPreview) {
-            clearTimeout(this._previewTimer);
-            this._previewTimer = setTimeout(() => this.updatePreview(), 300);
-        }
+    },
+
+    // Manual preview refresh (toolbar button / Ctrl+Enter) — no auto-render while typing.
+    renderPreview() {
+        if (this.pageType !== 'html') return;
+        this.updatePreview();
     },
 
     // ==========================================
@@ -185,7 +193,6 @@ export default (slug, initialData = {}) => ({
 
             this.dirty = false;
             this.statusText = 'Saved';
-            this.updatePreview();
         } catch (e) {
             console.error('Save failed:', e);
             this.statusText = 'Save Failed';

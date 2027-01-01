@@ -65,6 +65,10 @@
                 <button x-show="pageType === 'html'" @click="togglePreview" class="p-2 hover:text-white transition-colors" :class="showPreview ? 'text-blue-400' : 'text-gray-400'" title="Toggle preview">
                     <svg width="1.1em" height="1.1em" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 3h18v18H3V3zm2 2v14h4V5H5zm6 0v14h8V5h-8z"/></svg>
                 </button>
+                <button x-show="pageType === 'html' && showPreview" @click="renderPreview" title="Render preview (Ctrl+Enter)" class="px-4 py-1.5 text-sm bg-gray-700 hover:bg-gray-600 text-white rounded transition-colors flex items-center gap-1.5">
+                    <svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                    Render
+                </button>
                 <div class="h-4 w-px bg-gray-600"></div>
                 <button @click="syncAndRender" :disabled="isProcessing" title="Save draft (Ctrl+S)" class="px-4 py-1.5 text-sm bg-gray-700 hover:bg-gray-600 text-white rounded disabled:opacity-50 transition-colors">
                     Save Draft

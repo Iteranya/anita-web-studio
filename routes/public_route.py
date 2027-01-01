@@ -1,7 +1,7 @@
 import hashlib
 from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
 from data.database import get_db
@@ -37,9 +37,11 @@ def serve_home_page(page_service: PageService = Depends(get_page_service)):
 def public_config(db: Session = Depends(get_db)):
     """Public runtime config for pages: the PocketBase base URL to talk to."""
     settings = ConfigService(db).get_all_settings()
+    favicon = (settings.get("favicon") or "").strip()
     return {
         "pb_public_url": resolve_public_pb_url(settings),
         "pb_public_proxy": bool(settings.get("pb_public_proxy", False)),
+        "favicon": favicon,
     }
 
 @router.get("/api/{slug}", response_model=schemas.Page)
@@ -59,7 +61,11 @@ def api_get_any_page(main:str, slug: str, page_service: PageService = Depends(ge
     return page
 
 @router.get("/favicon.ico", include_in_schema=False)
-async def get_favicon():
+def get_favicon(db: Session = Depends(get_db)):
+    """Serve the configured favicon (Settings → Appearance) or Anita's built-in one."""
+    favicon = (ConfigService(db).get_setting_value("favicon", "") or "").strip()
+    if favicon:
+        return RedirectResponse(url=favicon, status_code=302, headers={"Cache-Control": "public, max-age=300"})
     return FileResponse("static/assets/favicon.ico", media_type="image/x-icon")
 
 

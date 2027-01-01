@@ -27,6 +27,10 @@ class SystemConfiguration(BaseModel):
     temperature: float = 0.7
     ai_key: Optional[str] = ""
     theme: Optional[str] = "default"
+    favicon: str = Field(
+        default="",
+        description="Site favicon URL or root-relative path (e.g. /media/<file>). Empty = built-in default."
+    )
     routes: Optional[List[Dict[str, Any]]] = []
 
     # ── Auth ──

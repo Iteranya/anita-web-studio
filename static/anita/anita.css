@@ -525,3 +525,8 @@ code {
   .md-split { grid-template-columns: 1fr; }
   .md-input { border-right: 0; border-bottom: 1px solid var(--border); }
 }
+
+/* Settings → Appearance: favicon picker */
+.favicon-row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.favicon-row .input { flex: 1 1 14rem; min-width: 10rem; }
+.favicon-preview { width: 38px; height: 38px; border-radius: 8px; border: 1px solid var(--border); background: #fff; object-fit: contain; flex: 0 0 auto; }

@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from data.database import get_db
 from data.schemas import CurrentUser
+from services.config import ConfigService
 from services.pages import PageService
 from services.users import UserService
 from src import dependencies as dep
@@ -31,7 +32,7 @@ def get_user_service(db: Session = Depends(get_db)) -> UserService:
 VIEW_SLUG_RE = re.compile(r"^[a-z0-9_-]+$")
 
 
-def render_admin_page(view_slug: str, user=None) -> HTMLResponse:
+def render_admin_page(view_slug: str, user=None, favicon: str = "/favicon.ico") -> HTMLResponse:
     """
     Reads the shell HTML, injects the view partial server-side, and returns a
     complete page. No HTMX, no client-side routing — one full HTML page per navigation.
@@ -54,6 +55,8 @@ def render_admin_page(view_slug: str, user=None) -> HTMLResponse:
     html = shell.replace("<!-- VIEW_CONTENT -->", view_content)
     html = html.replace("<!-- ACTIVE_TAB -->", html_lib.escape(view_slug))
     html = html.replace("<!-- USER_NAME -->", html_lib.escape(display_name))
+    fav_href = html_lib.escape(favicon or "/favicon.ico", quote=True)
+    html = html.replace("<!-- FAVICON_LINK -->", f'<link rel="icon" href="{fav_href}">')
 
     return HTMLResponse(html)
 
@@ -69,6 +72,7 @@ async def admin_page(
     request: Request,
     user_service: UserService = Depends(get_user_service),
     user: Optional[CurrentUser] = Depends(dep.optional_user),
+    db: Session = Depends(get_db),
 ):
     # Auth gate
     if not user:
@@ -81,7 +85,8 @@ async def admin_page(
     if not os.path.exists(view_path):
         raise HTTPException(status_code=404, detail="Content not available")
 
-    response = render_admin_page(slug, user)
+    favicon = (ConfigService(db).get_setting_value("favicon", "") or "").strip() or "/favicon.ico"
+    response = render_admin_page(slug, user, favicon=favicon)
     issue_csrf_cookie(request, response)
     return response
 

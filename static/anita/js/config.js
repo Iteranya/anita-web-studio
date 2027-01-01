@@ -108,6 +108,27 @@ async function pbTest() {
   }
 }
 
+// ── favicon ──────────────────────────────────────────────────────────
+
+function syncFaviconPreview() {
+  const input = $('#cfg-favicon');
+  const img = $('#cfg-favicon-preview');
+  if (!input || !img) return;
+  const v = input.value.trim();
+  img.src = v || '/static/assets/favicon.ico';
+}
+
+async function uploadFavicon(file) {
+  const fd = new FormData();
+  fd.append('files', file);
+  const res = await api.upload('/api/media/', fd);
+  const rep = res?.files?.[0];
+  if (!rep || rep.error || !rep.saved_as) throw new Error(rep?.error || 'Upload failed');
+  $('#cfg-favicon').value = '/media/' + rep.saved_as;
+  syncFaviconPreview();
+  toast.success('Favicon uploaded', 'Click Save settings to apply it.');
+}
+
 // ── load / save ──────────────────────────────────────────────────────
 
 async function load() {
@@ -119,6 +140,8 @@ async function load() {
     $('#cfg-temperature').value = data.temperature !== undefined ? data.temperature : 0.7;
     $('#cfg-system-note').value = data.system_note || '';
     $('#cfg-theme').value = data.theme || 'default';
+    $('#cfg-favicon').value = data.favicon || '';
+    syncFaviconPreview();
     $('#cfg-allow-registration').checked = !!data.allow_registration;
 
     $('#cfg-pb-mode').value = data.pb_mode || 'managed';
@@ -152,6 +175,7 @@ function buildPayload() {
     temperature: parseFloat($('#cfg-temperature').value) || 0.7,
     system_note: $('#cfg-system-note').value.trim(),
     theme: $('#cfg-theme').value.trim(),
+    favicon: $('#cfg-favicon').value.trim(),
     routes: [],
     allow_registration: $('#cfg-allow-registration').checked,
 
@@ -217,6 +241,19 @@ export async function init(root) {
   $('#cfg-pb-reveal')?.addEventListener('click', pbReveal);
   $('#cfg-pb-reset')?.addEventListener('click', pbReset);
   $('#cfg-pb-test')?.addEventListener('click', pbTest);
+  $('#cfg-favicon')?.addEventListener('input', syncFaviconPreview);
+  $('#cfg-favicon-upload')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try { await uploadFavicon(file); }
+    catch (err) { toast.error('Upload failed', err.message); }
+    finally { e.target.value = ''; }
+  });
+  $('#cfg-favicon-reset')?.addEventListener('click', () => {
+    $('#cfg-favicon').value = '';
+    syncFaviconPreview();
+    toast.info('Favicon reset', 'Click Save settings to apply the default.');
+  });
 
   await load();
 }

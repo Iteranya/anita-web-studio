@@ -78,6 +78,21 @@ class ConfigService:
                     detail=f"Setting '{key}' must be a string."
                 )
 
+        if key == "favicon":
+            if not isinstance(value, str):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail="Setting 'favicon' must be a string."
+                )
+            v = value.strip()
+            is_root_path = v.startswith("/") and not v.startswith("//") and not any(c.isspace() or c in "<>" for c in v)
+            is_http_url = v.startswith("http://") or v.startswith("https://")
+            if v and not (is_root_path or is_http_url):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail="Setting 'favicon' must be empty, a root-relative path (e.g. /media/…), or an http(s) URL."
+                )
+
         if key == "pb_mode":
             if value not in ("managed", "external"):
                 raise HTTPException(
@@ -114,6 +129,8 @@ class ConfigService:
         """
         for key, value in settings_data.items():
             self._validate_setting(key, value)
+            if key == "favicon":
+                value = value.strip()
             crud.save_setting(self.db, key=key, value=value)
         
         return self.get_all_settings()

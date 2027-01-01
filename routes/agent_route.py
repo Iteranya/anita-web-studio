@@ -127,8 +127,8 @@ Reserved PB collection `posts` (ensured at startup like `media`): `title`, `slug
 Anita runs PocketBase (managed mode) or attaches to an existing one (external mode).
 It is the source of truth for collections and records.
 
-- `GET /api/config/public` — public `{ "pb_public_url": "...", "pb_public_proxy": bool }`
-  (pages call `{pb_public_url}/api/collections/...`)
+- `GET /api/config/public` — public `{ "pb_public_url": "...", "pb_public_proxy": bool, "favicon": "..." }`
+  (pages call `{pb_public_url}/api/collections/...`; `favicon` is the configured site icon or `""` for the built-in default)
 - Data API (needs `pb:access`):
   - `GET /api/pb/collections`
   - `GET /api/pb/collections/{collection}/records?page=&perPage=&sort=&filter=&expand=`
@@ -148,6 +148,7 @@ It is the source of truth for collections and records.
 - `GET /api/users/roles`, `POST /api/users/roles` `{role_name, permissions}`, `DELETE /api/users/roles/{role_name}`
 - `GET /api/users/permissions` — the permission registry
 - `GET /api/config/` (secrets masked as `********`), `POST /api/config/` (empty/masked secrets keep stored values)
+- `favicon` setting — root-relative path (`/media/<file>`) or `http(s)` URL; empty = built-in default. Served at `GET /favicon.ico` (302 to the configured icon, or the bundled file when empty); Studio/auth/editor shells also get `<link rel="icon">` injected server-side.
 
 Permissions: `*`, `page:*`, `html:*`, `css:*`, `js:*`, `post:*`, `media:*`, `file:*`,
 `config:*`, `user:*`, `role:*`, `pb:access`, `pb:schema`.
@@ -191,7 +192,8 @@ _routes = [
     {"method": "PATCH", "path": "/api/media/{record_id}", "note": "update friendly_name/description"},
     {"method": "DELETE", "path": "/api/media/{record_id}", "note": "delete media"},
     {"method": "GET", "path": "/media/{filename}", "note": "public serve media file (local or 302 PocketBase)"},
-    {"method": "GET", "path": "/api/config/public", "note": "public PocketBase URL for pages"},
+    {"method": "GET", "path": "/api/config/public", "note": "public PocketBase URL + favicon for pages"},
+    {"method": "GET", "path": "/favicon.ico", "note": "configured favicon (302 to icon) or built-in default"},
     {"method": "GET", "path": "/api/pb/collections", "note": "list PocketBase collections (pb:access)"},
     {"method": "GET", "path": "/api/pb/collections/{collection}/records", "note": "list records"},
     {"method": "POST", "path": "/api/pb/collections/{collection}/records", "note": "create record"},

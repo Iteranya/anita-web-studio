@@ -1,3 +1,4 @@
+import html as html_lib
 import os
 from fastapi import APIRouter, HTTPException, Request, status, Response, Form, Depends
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -33,7 +34,7 @@ def is_production() -> bool:
     """Simple check to determine if we should enforce HTTPS only cookies."""
     return os.getenv("APP_ENV", "dev").lower() in ["prod", "production"]
 
-def render_auth_page(slug: str):
+def render_auth_page(slug: str, favicon: str = "/favicon.ico"):
     """
     Server-side render: reads the shell HTML, injects the view partial for the
     requested slug, and returns one complete page. No HTMX, no client-side view
@@ -50,7 +51,10 @@ def render_auth_page(slug: str):
     with open(view_path, "r", encoding="utf-8") as f:
         view = f.read()
 
-    response = HTMLResponse(shell.replace("<!-- AUTH_VIEW -->", view))
+    html = shell.replace("<!-- AUTH_VIEW -->", view)
+    fav_href = html_lib.escape(favicon or "/favicon.ico", quote=True)
+    html = html.replace("<!-- FAVICON_LINK -->", f'<link rel="icon" href="{fav_href}">')
+    response = HTMLResponse(html)
     response.headers["Cache-Control"] = "no-store, max-age=0"
     return response
 
@@ -74,11 +78,12 @@ async def check_setup(user_service: UserService = Depends(get_user_service)):
     }
 
 @router.get("/anita/auth/{slug}", response_class=HTMLResponse)
-async def auth_router(slug: str, request: Request):
+async def auth_router(slug: str, request: Request, db: Session = Depends(get_db)):
     if slug not in SPA_VIEWS:
         raise HTTPException(status_code=404, detail="Page not found")
 
-    response = render_auth_page(slug)
+    favicon = (ConfigService(db).get_setting_value("favicon", "") or "").strip() or "/favicon.ico"
+    response = render_auth_page(slug, favicon=favicon)
     issue_csrf_cookie(request, response)
     return response
 

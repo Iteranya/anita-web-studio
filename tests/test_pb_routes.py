@@ -274,7 +274,7 @@ def test_download_endpoint_calls_runtime(client, db_session, fake_pb, monkeypatc
 def test_public_config_resolution(client, db_session):
     r = client.get("/api/config/public")
     assert r.status_code == 200
-    assert r.json() == {"pb_public_url": "", "pb_public_proxy": False}
+    assert r.json() == {"pb_public_url": "", "pb_public_proxy": False, "favicon": ""}
 
     add_setting(db_session, "pb_url", "http://pb.local:8090")
     db_session.commit()

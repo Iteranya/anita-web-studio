@@ -168,14 +168,27 @@
 
   <!-- Appearance -->
   <section class="card">
-    <div class="card-head"><div><h2>Appearance</h2></div></div>
-    <div class="field" style="max-width: 24rem">
-      <label for="cfg-theme">Theme</label>
-      <select id="cfg-theme" class="select">
-        <option value="default">Default</option>
-        <option value="dark">Dark</option>
-        <option value="light">Light</option>
-      </select>
+    <div class="card-head"><div><h2>Appearance</h2><p class="card-sub">Theme and the site favicon. The favicon is served at <code>/favicon.ico</code> and used by the Studio &amp; auth pages.</p></div></div>
+    <div class="field-row">
+      <div class="field" style="max-width: 24rem">
+        <label for="cfg-theme">Theme</label>
+        <select id="cfg-theme" class="select">
+          <option value="default">Default</option>
+          <option value="dark">Dark</option>
+          <option value="light">Light</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="cfg-favicon">Favicon <span class="hint">(URL or /media/… path; empty = built-in default)</span></label>
+        <div class="favicon-row">
+          <img id="cfg-favicon-preview" class="favicon-preview" src="/static/assets/favicon.ico" alt="Favicon preview">
+          <input id="cfg-favicon" class="input" type="text" placeholder="/media/… or https://…" autocomplete="off">
+          <label class="btn btn-sm" for="cfg-favicon-upload" title="Upload an image to the media library"><i class="fas fa-upload"></i> Upload</label>
+          <input id="cfg-favicon-upload" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden">
+          <button id="cfg-favicon-reset" type="button" class="btn btn-sm" title="Use the built-in default"><i class="fas fa-rotate-left"></i> Default</button>
+        </div>
+        <p class="hint">Uploads go to the media library (PocketBase) and are re-encoded automatically. Square PNG works best; click <b>Save settings</b> to apply.</p>
+      </div>
     </div>
   </section>
 </form>

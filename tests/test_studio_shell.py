@@ -8,7 +8,7 @@ from tests.helpers import add_admin, add_page, add_role, add_user, login, login_
 
 REPO = Path(__file__).resolve().parent.parent
 ANITA = REPO / "static" / "anita"
-VIEWS = ["dashboard", "page", "structure", "media", "collections", "users", "config"]
+VIEWS = ["dashboard", "page", "structure", "media", "collections", "records", "users", "config"]
 
 
 def _admin(client, db):

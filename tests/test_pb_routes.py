@@ -190,8 +190,11 @@ def test_pb_errors_are_mapped(client, db_session, fake_pb):
     fake_pb.error = PocketBaseUnreachable("down")
     assert client.get("/api/pb/collections/posts/records").status_code == 503
 
-    fake_pb.error = PocketBaseError("Field 'x' is invalid.", status=400)
-    assert client.get("/api/pb/collections/posts/records").status_code == 502
+    fake_pb.error = PocketBaseError("Field 'x' is invalid.", status=400, data={"x": {"code": "validation_required", "message": "Missing"}})
+    r = client.get("/api/pb/collections/posts/records")
+    assert r.status_code == 400
+    assert r.json()["detail"]["message"] == "Field 'x' is invalid."
+    assert r.json()["detail"]["fields"]["x"]["message"] == "Missing"
 
 
 # ═══ management endpoints ═══

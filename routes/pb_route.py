@@ -66,6 +66,12 @@ def _map_error(exc: PocketBaseError) -> HTTPException:
         return HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc))
     if isinstance(exc, PocketBaseAuthError):
         return HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"PocketBase auth failed: {exc}")
+    if exc.status in (400, 422):
+        # Validation errors: pass PB's field-keyed data through so the UI can show them.
+        return HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"message": exc.message, "fields": exc.data},
+        )
     return HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc))
 
 

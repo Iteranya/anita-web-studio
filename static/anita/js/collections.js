@@ -111,6 +111,7 @@ function renderList() {
         <td>${fcount}${c.type === 'view' ? ' <span class="hint">(derived)</span>' : ''}</td>
         <td>${ruleChips(c)}</td>
         <td class="right"><span class="actions">
+          <a class="btn-link" href="/anita/records?c=${encodeURIComponent(c.name)}">Records</a>
           <button class="btn-link muted" type="button" data-copy="${esc(c.name)}">Copy name</button>
           <button class="btn-link" type="button" data-edit="${esc(c.name)}">Edit</button>
           <button class="btn-link danger" type="button" data-del="${esc(c.name)}">Delete</button>

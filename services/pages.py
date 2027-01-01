@@ -6,15 +6,16 @@ from typing import List, Optional
 
 from data import crud, schemas, models
 
-# First path segment names owned by the app/router. A page slug must never shadow
-# one of these: admin UI (/anita), auth (/auth), editor (/editor), media (/media),
-# files (/file), page API (/page), PocketBase (/pb, /pb-public), public assets
-# (/css, /js), agent guide (/agent), quiz (/quiz), config (/config), users
-# (/users), API (/api), static (/static), plus legacy names (admin, login, blog).
+# First path segment names owned by the app/router that a page slug must not
+# shadow: API (/api), static (/static), Studio (/anita), media/files (/media,
+# /file), pages API (/page), PocketBase (/pb, /pb-public), users (/users),
+# agent guide (/agent), public asset routes (/css, /js), plus the legacy blog.
+# Legacy words and 2-segment-only prefixes (admin, login, auth, editor, config,
+# quiz) are NOT reserved — a page may be named those; just note /auth, /config
+# and /quiz themselves are single-segment routes and win over the page catch-all.
 RESERVED_SLUGS = frozenset({
-    "admin", "api", "login", "static", "blog", "anita",
-    "auth", "editor", "media", "file", "page",
-    "pb", "pb-public", "config", "users", "agent", "quiz", "css", "js",
+    "api", "static", "blog", "anita", "media", "file",
+    "page", "pb", "pb-public", "users", "agent", "css", "js",
 })
 
 

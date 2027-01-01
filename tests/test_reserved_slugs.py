@@ -7,10 +7,12 @@ from services.pages import RESERVED_SLUGS
 from tests.helpers import add_admin, add_page, login
 
 EXPECTED = {
-    "admin", "api", "login", "static", "blog", "anita",
-    "auth", "editor", "media", "file", "page",
-    "pb", "pb-public", "config", "users", "agent", "quiz", "css", "js",
+    "api", "static", "blog", "anita", "media", "file",
+    "page", "pb", "pb-public", "users", "agent", "css", "js",
 }
+
+# Explicitly NOT reserved: legacy words / 2-segment-only prefixes.
+NOT_RESERVED = ("admin", "login", "auth", "editor", "config", "quiz")
 
 
 def _admin(client, db):
@@ -34,6 +36,13 @@ def test_create_page_allows_normal_slug(client, db_session):
     _admin(client, db_session)
     r = client.post("/page/", json={"title": "About Us", "slug": "about-us", "type": "html"})
     assert r.status_code == 201, r.text
+
+
+@pytest.mark.parametrize("slug", NOT_RESERVED)
+def test_non_reserved_slugs_are_allowed(client, db_session, slug):
+    _admin(client, db_session)
+    r = client.post("/page/", json={"title": slug.title(), "slug": slug, "type": "html"})
+    assert r.status_code == 201, f"{slug}: {r.status_code} {r.text}"
 
 
 def test_existing_reserved_page_does_not_break_serving(client, db_session):

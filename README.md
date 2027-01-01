@@ -3,8 +3,8 @@
 A self-hosted web development kit for people who still believe a website is
 something you *build*, not something you assemble from 400 npm packages.
 
-Pages are hand-written HTML/CSS/JS. PocketBase holds the data, the media and the
-blog. The Studio is plain HTML + hand-written CSS + vanilla JS — no bundler, no
+Pages are plain HTML/CSS/JS. PocketBase holds the data, the media and the
+blog. The Studio is plain HTML + plain CSS + vanilla JS — no bundler, no
 node_modules, no build step, no "works on my machine" because there is nothing
 to build.
 
@@ -16,7 +16,7 @@ to build.
 
 Anita is **not a CMS for clients to poke at**, and it is definitely not a
 dashboard with 47 "integrations". It is a delivery studio for the developer:
-you make pages by hand, wire up labels and rules, let PocketBase carry the data,
+you build pages, wire up labels and rules, let PocketBase carry the data,
 and hand over a fast, static-looking site. You know — the way the web used to
 work, before someone sold you a hydration error.
 
@@ -99,7 +99,7 @@ uv run pytest -q        # 400 tests, zero JavaScript framework required
 
 | Asset | Where | How it's used |
 |---|---|---|
-| Studio CSS | `static/anita/anita.css` | hand-written semantic CSS, no Tailwind build needed for `/anita/*` |
+| Studio CSS | `static/anita/anita.css` | plain semantic CSS, no Tailwind build needed for `/anita/*` |
 | Auth-side Tailwind build | `static/vendor/anita.css` | compiled Tailwind v3.4.x for the auth cards & user pages; rebuild with `tools/build_studio_css.sh` |
 | Fonts | `static/vendor/fonts.css` + `fonts/nunito/*.woff2` | self-hosted Nunito (variable), `font-display: swap` |
 | Icons | `static/vendor/fontawesome/` | self-hosted Font Awesome 6.4.0 |

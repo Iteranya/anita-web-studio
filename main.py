@@ -34,6 +34,7 @@ from routes import (
     roles_route,
     config_route,
     pb_route,
+    collections_route,
     editor_route,
     agent_route,
 )
@@ -187,6 +188,7 @@ api_router.include_router(editor_route.router, tags=["Editor"])
 api_router.include_router(config_route.router, tags=["Config"])
 api_router.include_router(pb_route.router, tags=["PocketBase"])
 api_router.include_router(pb_route.data_router, tags=["PocketBase Data"])
+api_router.include_router(collections_route.router, tags=["PocketBase Schema"])
 api_router.include_router(media_route.router, tags=["Media"])
 api_router.include_router(file_route.router, tags=["Files"])
 api_router.include_router(roles_route.router, tags=["Roles"])

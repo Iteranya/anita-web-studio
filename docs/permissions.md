@@ -21,7 +21,8 @@ anymore; they call `has_permission()`, `can_read_page()`, `can_access_page()`,
 | `config:read` / `config:update` | System configuration (secrets are masked) |
 | `user:read` / `user:create` / `user:update` / `user:delete` | User management |
 | `role:read` / `role:write` | Role management |
-| `pb:access` | PocketBase API proxy |
+| `pb:access` | PocketBase API proxy (records, media listing, schema meta) |
+| `pb:schema` | Create/edit/delete PocketBase collections and (later) presets |
 
 - Unknown permission names are rejected when a role is saved (400); `require_permission()` also refuses unknown names at import time.
 - Legacy alias: `media:upload` → `media:create` (existing DB rows keep working; role listings are returned normalized).

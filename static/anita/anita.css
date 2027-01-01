@@ -437,3 +437,37 @@ code {
 
 .save-bar { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.5rem; }
 .save-ok { color: var(--green); font-weight: 700; font-size: 0.85rem; }
+
+/* ── Collections builder ────────────────────────────────── */
+
+.badge-base { background: var(--blue-bg); color: #1d4ed8; }
+.badge-auth { background: var(--green-bg); color: #166534; }
+.badge-view { background: var(--violet-bg); color: #6d28d9; }
+
+.rule-chips { display: flex; gap: 0.3rem; flex-wrap: wrap; }
+.rule-chip { font-size: 0.68rem; font-weight: 700; padding: 0.06rem 0.45rem; border-radius: 999px; background: var(--slate-100); color: var(--slate-500); white-space: nowrap; }
+.rule-chip.public { background: var(--green-bg); color: #166534; }
+.rule-chip.admin { background: var(--slate-100); color: var(--slate-500); }
+.rule-chip.custom, .rule-chip.owner { background: var(--amber-bg); color: #92400e; }
+
+.bf-row {
+  display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center;
+  padding: 0.55rem 0.6rem; border: 1px solid var(--border); border-radius: 8px;
+  margin-bottom: 0.45rem; background: #fff;
+}
+.bf-row .input, .bf-row .select { width: auto; padding: 0.35rem 0.55rem; font-size: 0.82rem; }
+.bf-name { width: 10rem; }
+.bf-type { width: 8rem; }
+.bf-num { width: 5.5rem; }
+.bf-row .check { font-size: 0.78rem; }
+
+.rule-row {
+  display: grid; grid-template-columns: 6rem minmax(12rem, 16rem) 1fr;
+  gap: 0.55rem; align-items: start; margin-bottom: 0.45rem;
+}
+.rule-row .label { font-size: 0.8rem; font-weight: 700; color: var(--slate-600); text-transform: capitalize; padding-top: 0.45rem; }
+.rule-row .rule-cell { display: flex; flex-direction: column; gap: 0.3rem; }
+.rule-preview { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.72rem; color: var(--slate-500); padding-top: 0.5rem; word-break: break-all; }
+.rule-preview.null { color: var(--slate-400); }
+.rule-preview.public { color: var(--green); }
+@media (max-width: 800px) { .rule-row { grid-template-columns: 1fr; } .rule-preview { padding-top: 0; } }

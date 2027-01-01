@@ -146,3 +146,4 @@ role_write = require_permission("role:write")
 
 # PocketBase
 pb_access = require_permission("pb:access")
+pb_schema = require_permission("pb:schema")

@@ -62,8 +62,9 @@ PERMISSIONS = {
     "role:read": "List roles",
     "role:write": "Create, edit and delete roles",
 
-    # PocketBase proxy
+    # PocketBase
     "pb:access": "Use the PocketBase API proxy",
+    "pb:schema": "Create/edit PocketBase collections and presets",
 }
 
 # Legacy names accepted on read/save and mapped to their canonical form.

@@ -1,0 +1,108 @@
+<div class="page-head">
+  <div>
+    <h1>Posts</h1>
+    <p class="page-sub">Markdown blog posts stored in PocketBase. Headless — your site template renders them from <code>/api/posts</code>.</p>
+  </div>
+  <div class="toolbar">
+    <button id="posts-refresh" class="btn" type="button"><i class="fas fa-sync"></i> Refresh</button>
+    <button id="posts-new" class="btn btn-primary" type="button"><i class="fas fa-plus"></i> New post</button>
+  </div>
+</div>
+
+<!-- List -->
+<div id="posts-list-wrap">
+  <div class="tabs" id="posts-tabs" style="margin-bottom: 0.9rem">
+    <button class="tab active" data-status="all" type="button">All</button>
+    <button class="tab" data-status="published" type="button">Published</button>
+    <button class="tab" data-status="draft" type="button">Drafts</button>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Post</th><th>Status</th><th>Author</th><th>Published</th><th>Updated</th><th class="right">Actions</th></tr>
+      </thead>
+      <tbody id="posts-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Editor -->
+<section id="post-editor" class="hidden">
+  <div class="card-head">
+    <div>
+      <h2 id="post-editor-title">New post</h2>
+      <p class="card-sub">Markdown is stored in PocketBase; the preview is rendered and sanitized on the server.</p>
+    </div>
+    <div class="toolbar">
+      <button id="post-cancel" class="btn" type="button"><i class="fas fa-arrow-left"></i> Back</button>
+      <button id="post-save" class="btn" type="button"><i class="fas fa-save"></i> Save</button>
+      <button id="post-publish" class="btn btn-primary" type="button"><i class="fas fa-paper-plane"></i> Publish</button>
+    </div>
+  </div>
+
+  <div id="post-error" class="alert alert-error hidden" style="margin-bottom: 0.8rem">
+    <i class="fas fa-exclamation-triangle"></i><span id="post-error-text"></span>
+  </div>
+
+  <div class="card" style="margin-bottom: 0.9rem">
+    <div class="field-row">
+      <div class="field">
+        <label for="post-title">Title *</label>
+        <input id="post-title" class="input" type="text" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="post-slug">Slug * <span class="hint">lowercase letters, digits, dashes</span></label>
+        <input id="post-slug" class="input" type="text" autocomplete="off" placeholder="my-post">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="post-excerpt">Excerpt</label>
+        <input id="post-excerpt" class="input" type="text" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="post-cover">Cover URL</label>
+        <input id="post-cover" class="input" type="text" placeholder="/media/…" autocomplete="off">
+      </div>
+    </div>
+    <div class="field-row-3">
+      <div class="field">
+        <label for="post-author">Author</label>
+        <input id="post-author" class="input" type="text" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="post-tags">Tags <span class="hint">comma separated</span></label>
+        <input id="post-tags" class="input" type="text" autocomplete="off" placeholder="news, web">
+      </div>
+      <div class="field">
+        <label for="post-status">Status</label>
+        <select id="post-status" class="select">
+          <option value="draft">Draft</option>
+          <option value="published">Published</option>
+        </select>
+      </div>
+    </div>
+    <div class="field" style="max-width: 16rem; margin-bottom: 0">
+      <label for="post-published">Published at <span class="hint">(set automatically on publish)</span></label>
+      <input id="post-published" class="input" type="datetime-local">
+    </div>
+  </div>
+
+  <div class="md-editor">
+    <div class="md-toolbar">
+      <button type="button" class="btn btn-sm" data-md="h2" title="Heading 2">H2</button>
+      <button type="button" class="btn btn-sm" data-md="h3" title="Heading 3">H3</button>
+      <button type="button" class="btn btn-sm" data-md="bold" title="Bold"><b>B</b></button>
+      <button type="button" class="btn btn-sm" data-md="italic" title="Italic"><i>I</i></button>
+      <button type="button" class="btn btn-sm" data-md="link" title="Link"><i class="fas fa-link"></i></button>
+      <button type="button" class="btn btn-sm" data-md="ul" title="Bullet list"><i class="fas fa-list-ul"></i></button>
+      <button type="button" class="btn btn-sm" data-md="code" title="Code block"><i class="fas fa-code"></i></button>
+      <span class="hint" style="margin-left: auto">Markdown · live preview</span>
+    </div>
+    <div class="md-split">
+      <textarea id="post-body" class="md-input" spellcheck="false" placeholder="# Heading&#10;&#10;Write your post in Markdown…"></textarea>
+      <div class="md-preview"><div id="post-preview" class="md-preview-body"><p class="hint">Preview appears here.</p></div></div>
+    </div>
+  </div>
+</section>

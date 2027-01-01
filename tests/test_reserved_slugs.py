@@ -53,3 +53,17 @@ def test_page_named_css_coexists_with_asset_route(client, db_session):
     r = client.get("/css")
     assert r.status_code == 200 and "<p>hi</p>" in r.text
     assert client.get("/css/css").status_code == 404
+
+
+def test_page_named_media_coexists_with_media_serving(client, db_session):
+    """Slug 'media' serves the page at /media; /media/{filename} still serves files."""
+    add_page(db_session, "media", title="Media page", type="html", html="<p>MEDIA PAGE</p>",
+             labels=["any:read", "sys:head"])
+    r = client.get("/media")
+    assert r.status_code == 200 and "MEDIA PAGE" in r.text
+    # two-segment /media/<filename> stays the media-serving route
+    img = client.get("/media/anita.jpg")
+    assert img.status_code == 200 and img.headers["content-type"].startswith("image/")
+    assert client.get("/media/missing.webp").status_code == 404
+    # the management API lives under /api/media, so it is untouched
+    assert client.get("/api/media/").status_code in (401, 403)

@@ -28,6 +28,7 @@ media live in PocketBase; pages are HTML only.
 ## Documentation
 
 - [`docs/code-assets.md`](docs/code-assets.md) — CSS / JS asset pages, `/css/{slug}` & `/js/{slug}`
+- **Agent guide** — `GET /agent` (markdown) and `GET /agent.json` for AI agents building a site through the API
 - [`docs/permissions.md`](docs/permissions.md) — permission registry, label grammar, policy layer
 - [`docs/pocketbase.md`](docs/pocketbase.md) — managed vs external mode, data API, media, security
 - [`docs/TEMPLATE_CLEANUP.md`](docs/TEMPLATE_CLEANUP.md) — what still needs trimming from the starter template

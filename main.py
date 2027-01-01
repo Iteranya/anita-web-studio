@@ -35,6 +35,7 @@ from routes import (
     config_route,
     pb_route,
     editor_route,
+    agent_route,
 )
 
 from src.security import csrf_protect_dependency
@@ -191,7 +192,8 @@ api_router.include_router(file_route.router, tags=["Files"])
 api_router.include_router(roles_route.router, tags=["Roles"])
 api_router.include_router(pages_route.router, tags=["Pages"]) 
 api_router.include_router(auth_route.router, tags=["Authentication"]) 
-api_router.include_router(public_route.router, tags=["Public"])   
+api_router.include_router(agent_route.router, tags=["Agent"])
+api_router.include_router(public_route.router, tags=["Public"])
 
 app.include_router(api_router)
 # Anonymous PocketBase pass-through lives outside the CSRF-protected API router.
